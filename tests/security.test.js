@@ -73,6 +73,27 @@ for (const name of GAMES) {
     assert.equal(g.run('[typeof G.avgCost, typeof G.lastVisit, typeof G.safehouse].join()'), 'object,object,object');
   });
 
+  test(`${name}: bad report-card stats are not resumed, and an old save without them gets fresh ones`, () => {
+    const bad = [
+      s => { s.stats = 5; },
+      s => { s.stats.profit = { [XSS]: 1 }; },
+      s => { s.stats.profit = { [Object.keys(s.prices)[0] || 'x']: '9' }; },
+      s => { s.stats.busts = '<b>'; },
+      s => { s.stats.best = { drug: XSS, qty: 1, profit: 1 }; },
+      s => { s.stats.best = 'x'; },
+    ];
+    bad.forEach((spoil, i) => {
+      const { g, save } = goodSave(name);
+      spoil(save);
+      assert.equal(tryLoad(g, save), false, `case ${i}`);
+    });
+    const { g, save } = goodSave(name);
+    delete save.stats;
+    assert.equal(tryLoad(g, save), true);
+    assert.equal(g.run('G.stats.busts + G.stats.interest + Object.keys(G.stats.profit).length'), 0);
+    assert.equal(g.run('G.stats.best'), null);
+  });
+
   test(`${name}: saved settings keep only known keys with finite numbers`, () => {
     const { g, save } = goodSave(name);
     const days = g.run('SETTINGS.days');

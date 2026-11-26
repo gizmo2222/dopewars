@@ -643,6 +643,76 @@ for (const name of GAMES) {
     assert.equal(scoresOf(g)[0].title, g.el('goTitle').textContent);
   });
 
+  // ---- B2: end-of-game report card ----
+  test(`${name}: sales add profit against average cost per item and keep the best trade`, () => {
+    const g = newGame(name, noEvents);
+    const [a, b] = g.run('DRUGS.map(d => d.name)');
+    g.ctx.__a = a; g.ctx.__b = b;
+    g.run('G.avgCost = { [__a]: 100, [__b]: 50 }');
+    g.run('recordSale(__a, 10, 130); recordSale(__b, 4, 40); recordSale(__a, 2, 90)');
+    const st = g.run('G.stats');
+    assert.equal(st.profit[a], 300 - 20);
+    assert.equal(st.profit[b], -40);
+    assert.deepEqual({ ...st.best }, { drug: a, qty: 10, profit: 300 });
+    g.run('G.avgCost = {}; recordSale(__b, 5, 200)');
+    assert.equal(g.run('G.stats.profit[__b]'), -40 + 1000, 'found goods cost nothing');
+    assert.equal(g.run('G.stats.best.profit'), 1000);
+  });
+
+  test(`${name}: selling through the market records the sale`, () => {
+    const g = newGame(name, noEvents);
+    const n = g.run('Object.keys(G.market)[0]');
+    g.ctx.__n = n;
+    g.run('G.stash = { [__n]: 6 }; G.avgCost = { [__n]: 1 }; renderAll()');
+    g.el('sqty_' + n).value = '6';
+    g.run('sellDrug(__n)');
+    assert.equal(g.run('G.stats.profit[__n]'), (g.run('G.prices[__n]') - 1) * 6);
+  });
+
+  test(`${name}: interest, busts, muggings and collections are counted`, () => {
+    const g = newGame(name, { ...noEvents, debt: 1000, interest: 1.1 });
+    const city = g.run('CITIES[1].name');
+    g.ctx.__c = city;
+    g.run('travel(__c)');
+    assert.equal(g.run('G.stats.interest'), g.run('G.debt') - 1000);
+    const n = g.run('DRUGS[0].name');
+    g.ctx.__n = n;
+    g.run('G.stash = { [__n]: 10 }; G.heatDay = false; G.hasGun = false; applyEvent("bust")');
+    assert.equal(g.run('G.stats.busts'), 1);
+    assert.equal(g.run('G.stats.bustUnits'), 5);
+    g.run('G.cash = 5000');
+    g.rig([0]);
+    g.run('applyEvent("mug")');
+    assert.equal(g.run('G.stats.muggings'), 1);
+    assert.equal(g.run('G.stats.mugged'), 300);
+    g.rig([0]);
+    g.run('G.debt = 10000; G.cash = 5000; applyEvent("shark")');
+    assert.equal(g.run('G.stats.sharked'), 1000);
+  });
+
+  test(`${name}: game over shows the report card`, () => {
+    const g = newGame(name, noEvents);
+    const [a, b] = g.run('DRUGS.map(d => d.name)');
+    g.ctx.__a = a; g.ctx.__b = b;
+    g.run('G.avgCost = { [__a]: 100, [__b]: 50 }; recordSale(__a, 10, 130); recordSale(__b, 4, 40)');
+    g.run('Object.assign(G.stats, { interest: 1234, busts: 2, bustUnits: 17, muggings: 1, mugged: 450, sharked: 0 })');
+    g.run('endGame()');
+    const html = g.el('goReport').innerHTML;
+    const L = g.run('REPORT_LABELS');
+    assert.match(html, /REPORT CARD/);
+    assert.ok(html.indexOf(g.run('esc(__a)')) < html.indexOf(g.run('esc(__b)')), 'best item first');
+    assert.match(html, /\+\$300/);
+    assert.match(html, /-\$40/);
+    assert.match(html, new RegExp(`Best trade.*10x .*\\+\\$300`));
+    assert.match(html, new RegExp(`${L.interest}</span><span[^>]*>\\$1,234`));
+    assert.match(html, new RegExp(`${L.busts}</span><span[^>]*>2 \\(17 lost\\)`));
+    assert.match(html, new RegExp(`${L.mugs}</span><span[^>]*>1 \\(\\$450\\)`));
+    assert.match(html, new RegExp(`${L.shark}</span><span style="color:var\\(--muted\\)">\\$0`));
+    const g2 = newGame(name, noEvents);
+    g2.run('endGame()');
+    assert.match(g2.el('goReport').innerHTML, /No sales/);
+  });
+
   // ---- boundary values (one-unit edges) ----
   test(`${name}: one-dollar amounts are not treated as zero`, () => {
     const g = newGame(name, noEvents);
