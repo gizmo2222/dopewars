@@ -16,7 +16,7 @@ const PRICES = { gun: 1500, burner: 500, car: 3000, supplier: 2000 };
 // (no coat offer, no late event, no extra shark visit).
 function calm(name, settings = {}) {
   const g = newGame(name, { ...noEvents, ...settings });
-  g.run('var __q = []; var __fb = 0.99; Math.random = () => (__q.length ? __q.shift() : __fb)');
+  g.run('var __q = []; var __fb = 0.99; rand = () => (__q.length ? __q.shift() : __fb)');
   return g;
 }
 const rigq = (g, vals) => g.run(`__q.push(...${JSON.stringify(vals)})`);

@@ -297,6 +297,10 @@
     .go-title { font-family: 'Fredoka One', cursive; font-size: 52px; color: var(--accent); line-height: 1; margin-bottom: 10px; }
     .go-score { font-size: 13px; line-height: 2; margin-bottom: 24px; color: var(--text); }
     .go-score strong { color: var(--accent); font-size: 16px; }
+    .go-seed { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .go-seed strong { color: var(--text); }
+    .go-seed-link { display: block; width: 100%; margin-top: 6px; padding: 6px 8px; background: var(--bg3); color: var(--text); border: 1px solid var(--border); font: inherit; font-size: 12px; }
+    .go-seed-msg { min-height: 16px; margin-top: 4px; font-size: 12px; }
     .go-report { text-align: left; font-size: 13px; max-width: 380px; margin: 0 auto 20px; border-top: 1px solid var(--border); padding-top: 14px; }
     .go-report .rc-title { font-family: 'Fredoka One', cursive; font-size: 20px; color: var(--accent); letter-spacing: 2px; text-align: center; margin-bottom: 6px; }
     .go-report .rc-sub { color: var(--muted); font-size: 11px; letter-spacing: 1px; margin-top: 10px; }
@@ -624,6 +628,9 @@
       <div class="help-h">RANDOM EVENTS</div>
       <div style="margin-bottom:12px">Every time you travel there's a chance something happens — a principal inspection, a price surge, a shortage, a bully, a found stash, or a neighborhood tip. Gear can help reduce losses. After day 15, bigger events can happen too: a <strong>Going-Home Sale</strong>, a <strong>Buyout</strong>, an <strong>Inspection Warning</strong>, or a <strong>Club Card Declined</strong>.</div>
 
+      <div class="help-h">SEEDS</div>
+      <div style="margin-bottom:12px">Every game has a seed number that picks its prices and surprises. When the game ends you'll see it: tap <strong>REPLAY THIS SEED</strong> to try the very same game again, or <strong>COPY LINK</strong> to send it to a friend. Same seed, same settings and the same moves make the same game!</div>
+
       <div class="help-h">LAST DAY</div>
       <div style="margin-bottom:4px">On the last day you cannot travel. Sell your candy, settle your accounts, then hit <strong>END GAME</strong>. Anything still in your bag when you end the game counts for nothing; END GAME asks once before it lets you go home with unsold candy. You'll get a warning when 3 days are left. Your title depends on your final net worth: <span id="helpTiers"></span>.</div>
     </div>
@@ -663,8 +670,15 @@
   <div class="go-box" role="dialog" aria-modal="true" aria-labelledby="goTitle">
     <div class="go-title" id="goTitle">GAME OVER</div>
     <div class="go-score" id="goScore"></div>
+    <div class="go-seed">
+      <div>SEED <strong id="goSeedNum"></strong></div>
+      <input class="go-seed-link" id="goSeedLink" type="text" readonly aria-label="Link that replays this seed" onfocus="this.select()">
+      <div class="go-seed-msg" id="goSeedMsg" aria-live="polite"></div>
+    </div>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px">
       <button class="modal-ok" id="playAgain" onclick="document.getElementById('gameOver').classList.add('hidden');openSettings()">PLAY AGAIN</button>
+      <button class="modal-ok alt" id="replaySeed" onclick="startSeeded(G.seed)">REPLAY THIS SEED</button>
+      <button class="modal-ok alt" id="copySeedLink" onclick="copySeedLink()">COPY LINK</button>
     </div>
     <div class="go-report" id="goReport"></div>
     <div style="border-top:1px solid var(--border);padding-top:14px">
@@ -1031,7 +1045,57 @@
   }
 
   /* ─── HELPERS ─── */
-  const rnd   = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+  /* Seeded random stream (mulberry32): every random roll goes through rand(). G.seed names the
+     game and G.rngState is the position in its stream, so a resumed save carries on the same
+     sequence. Same seed + same settings + same moves = the same game. */
+  function rand() {
+    let t = G.rngState = (G.rngState + 0x6D2B79F5) >>> 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const rnd   = (a, b) => Math.floor(rand() * (b - a + 1)) + a;
+  const SEED_MAX = 4294967295;
+  const isSeed = v => Number.isInteger(v) && v >= 0 && v <= SEED_MAX;
+  function freshSeed() {
+    let s = 0;
+    try { if (typeof crypto !== 'undefined' && crypto.getRandomValues) s = crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) {}
+    if (!s) s = Math.floor(Math.random() * SEED_MAX);
+    return (s >>> 0) || 1;
+  }
+  // ?seed=N in the page URL: digits only, 1..4294967295; anything else gives null (ignored).
+  function parseSeed(search) {
+    const m = /[?&]seed=([^&#]*)/.exec(String(search || ''));
+    if (!m || !/^\d{1,10}$/.test(m[1])) return null;
+    const n = Number(m[1]);
+    return n >= 1 && n <= SEED_MAX ? n : null;
+  }
+  // Seed for the next newGame() that is not given one (the URL's ?seed=); used once.
+  let pendingSeed = parseSeed(typeof location !== 'undefined' ? location.search : '');
+  function takeSeed() {
+    const s = pendingSeed !== null ? pendingSeed : freshSeed();
+    pendingSeed = null;
+    return s;
+  }
+  // New game on a given seed with the current settings, past the settings modal (Replay this seed).
+  function startSeeded(seed) {
+    document.getElementById('gameOver').classList.add('hidden');
+    closeSettings();
+    newGame(isSeed(seed) ? seed : takeSeed());
+  }
+  const seedLink = seed => location.href.split(/[?#]/)[0] + '?seed=' + seed;
+  function copySeedLink() {
+    const input = document.getElementById('goSeedLink');
+    const msg   = document.getElementById('goSeedMsg');
+    const selectIt = () => { input.focus(); input.select(); msg.textContent = 'Link selected. Press Ctrl+C to copy it!'; };
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).then(() => { msg.textContent = 'Link copied!'; }, selectIt);
+        return;
+      }
+    } catch (e) {}
+    selectIt();
+  }
   const fmt   = n      => '$' + Math.abs(Math.round(n)).toLocaleString();
   const gameInProgress = () => G.day && G.day <= G.maxDays && !G.ended;
   const carried = ()   => Object.values(G.stash).reduce((a, b) => a + b, 0);
@@ -1055,11 +1119,13 @@
   const citySpecialty = () => (CITIES.find(c => c.name === G.city) || {}).specialty;
 
   /* ─── GAME INIT ─── */
-  function newGame() {
+  function newGame(seed = takeSeed()) {
+    if (!isSeed(seed)) seed = takeSeed();
     eventQueue = [];
     endWarnedUnits = 0;
     applyTheme(SETTINGS.theme);
     G = {
+      seed, rngState: seed,
       day: 1, maxDays: SETTINGS.days,
       cash: SETTINGS.cash, bank: 0, debt: SETTINGS.debt,
       city: CITIES[0].name, coat: SETTINGS.coat,
@@ -1108,12 +1174,12 @@
     DRUGS.forEach(d => {
       const isSpecialty = d.name === specialty;
       if (d.name === G.corneredDrug) return;
-      if (!isSpecialty && Math.random() < skipChance) return;
+      if (!isSpecialty && rand() < skipChance) return;
       let price;
-      if (d.spike && Math.random() < 0.05) {
+      if (d.spike && rand() < 0.05) {
         price = rnd(Math.round(d.base * 2), Math.round(d.base * 3.5));
       } else {
-        price = Math.round(d.base * (0.5 + Math.random() * d.variance * 2));
+        price = Math.round(d.base * (0.5 + rand() * d.variance * 2));
         if (isSpecialty) price = Math.round(price * 0.8);
       }
       G.prices[d.name] = price;
@@ -1125,7 +1191,7 @@
 
   /* ─── EVENTS ─── */
   function maybeEvent() {
-    if (!(Math.random() < SETTINGS.events)) return;
+    if (!(rand() < SETTINGS.events)) return;
     const ev = EVENTS[rnd(0, EVENTS.length - 1)];
     // block shark before day 6, and when debt is cleared
     if (ev.type === 'shark' && (G.day <= 5 || G.debt <= 0)) return;
@@ -1151,7 +1217,7 @@
       return say(`INSPECTION! Lost ${lost} items to the principal${gunNote}${heatNote}.`, 'bad');
     } else if (type === 'surge') {
       Object.keys(G.prices).forEach(k => {
-        G.prices[k] = Math.round(G.prices[k] * (1.5 + Math.random()));
+        G.prices[k] = Math.round(G.prices[k] * (1.5 + rand()));
       });
       addLog('Buying frenzy! Prices jumped everywhere!', 'bad');
     } else if (type === 'drought') {
@@ -1164,7 +1230,7 @@
       }
       addLog('Shortage! Half the supply ran out.', 'bad');
     } else if (type === 'mug') {
-      if (G.hasGun && Math.random() < 0.6) {
+      if (G.hasGun && rand() < 0.6) {
         return say('A bully tried to steal from you — you stood your ground and they backed off!', 'good');
       }
       // Taipan style: a flat sum, or a share of the cash carried if that is more (the bank is safe).
@@ -1338,7 +1404,7 @@
 
   /* ─── LATE-GAME EVENTS ─── */
   function maybeLateEvent() {
-    if (Math.random() > 0.28) return;
+    if (rand() > 0.28) return;
     const eligible = [];
     if (G.hasSupplier && G.supplierBurnedUntil < G.day)
       eligible.push({ w:1, fn: leBurnedContact });
@@ -1348,7 +1414,7 @@
     if (!G.tippedCity)
       eligible.push({ w:4, fn: leTipOff });
     const total = eligible.reduce((s, e) => s + e.w, 0);
-    let r = Math.random() * total;
+    let r = rand() * total;
     for (const e of eligible) { r -= e.w; if (r <= 0) { e.fn(); return; } }
   }
 
@@ -1361,7 +1427,7 @@
   function leFireSale() {
     const d = DRUGS[rnd(0, DRUGS.length - 1)];
     const qty   = rnd(80, 150);
-    const price = Math.round(d.base * (0.25 + Math.random() * 0.05));
+    const price = Math.round(d.base * (0.25 + rand() * 0.05));
     G.pendingFireSale = { drug: d.name, qty, price };
     const canBuy = fireSaleMax(G.pendingFireSale);
     document.getElementById('fireSaleMsg').textContent =
@@ -1419,7 +1485,7 @@
     const named = hl.item && drugs.includes(hl.item) ? hl.item : null;
     if (hl.type === 'surge' && drugs.length && (!hl.item || named)) {
       const d = named || drugs[rnd(0, drugs.length - 1)];
-      G.prices[d] = Math.round(G.prices[d] * (1.3 + Math.random() * 0.4));
+      G.prices[d] = Math.round(G.prices[d] * (1.3 + rand() * 0.4));
       addLog(`📰 ${hl.text} — ${d} prices are up.`, 'headline');
     } else if (hl.type === 'drought' && drugs.length && (!hl.item || (named && named !== citySpecialty()))) {
       const citySpec = citySpecialty();
@@ -1474,7 +1540,7 @@
     maybeEvent();
     if (G.debt > 0 && G.day > 15) {
       const extraChance = Math.min((G.day - 15) * 0.02, 0.30);
-      if (Math.random() < extraChance) {
+      if (rand() < extraChance) {
         const sharkEv = EVENTS.find(e => e.type === 'shark');
         showEvent(sharkEv.title, applyEvent('shark') || sharkEv.msg);
       }
@@ -1501,7 +1567,7 @@
   let pendingCoatOffer = null;
 
   function maybeCoatOffer() {
-    if (Math.random() > 0.10) return;
+    if (rand() > 0.10) return;
     const offer = COAT_OFFERS[rnd(0, COAT_OFFERS.length - 1)];
     pendingCoatOffer = offer;
     document.getElementById('coatOfferMsg').textContent =
@@ -1706,6 +1772,9 @@
     const optional = ['borrowedToday', 'carTripsToday', 'coatsBought', 'supplierBurnedUntil', 'corneredUntil', 'tippedExpiry'];
     if (!optional.every(k => s[k] === undefined || isNum(s[k]))) return null;
     optional.forEach(k => { if (s[k] === undefined) s[k] = 0; }); // older or hand-edited saves: no NaN later
+    if (s.seed === undefined) s.seed = freshSeed();       // saves from before seeds: start a fresh stream
+    if (s.rngState === undefined) s.rngState = s.seed;
+    if (!isSeed(s.seed) || !isSeed(s.rngState)) return null;
     if (!places.has(s.city)) return null;
     const maps = { stash: items, safehouse: items, prices: items, prevPrices: items, market: items, avgCost: items, lastVisit: places };
     for (const k of Object.keys(maps)) {
@@ -1857,6 +1926,9 @@
     saveGame();
     renderHighScores(scores);
     document.getElementById('gameOver').classList.remove('hidden');
+    document.getElementById('goSeedNum').textContent = G.seed;
+    document.getElementById('goSeedLink').value = seedLink(G.seed);
+    document.getElementById('goSeedMsg').textContent = '';
     document.getElementById('playAgain').focus();
   }
 
@@ -2063,7 +2135,7 @@
   /* ─── START ─── */
   applyTheme(SETTINGS.theme);
   if (!loadSavedGame()) {
-    newGame();
+    newGame(freshSeed()); // board behind the settings modal; START takes the ?seed= one
     openSettings();
   }
 </script>

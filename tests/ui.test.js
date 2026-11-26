@@ -823,7 +823,7 @@ for (const name of GAMES) {
     assert.equal(focused(), 'helpClose');
     g.run('openHighScores()');
     assert.equal(focused(), 'scoresClose');
-    g.run('maybeCoatOffer = maybeCoatOffer; Math.random = () => 0; maybeCoatOffer()');
+    g.run('maybeCoatOffer = maybeCoatOffer; rand = () => 0; maybeCoatOffer()');
     assert.equal(focused(), 'coatAccept');
     g.run('endGame()');
     assert.equal(focused(), 'playAgain');

@@ -42,7 +42,7 @@ function findChrome() {
 const START = 'startFromSettings();';
 const HIDE = "document.querySelectorAll('.overlay,.input-overlay').forEach(o=>o.classList.add('hidden'));";
 const PLAY = START + `
-  Math.random = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  G.rngState = 7;
   SETTINGS.events = 0;
   buyMax(DRUGS[DRUGS.length - 1].name);
   travel(CITIES[1].name); ${HIDE}
@@ -56,7 +56,7 @@ const SCREENS = {
   'main-play':  [PLAY, true],
   tray:         [PLAY + "toggleTray('debt');", false],
   event:        [START + "showEvent(EVENTS[0].title || 'EVENT', 'Somebody tipped off the cops. You ditched 12 units running down an alley, and lost $340 in the scramble.');", false],
-  coat:         [START + 'const r = Math.random; Math.random = () => 0.01; maybeCoatOffer(); Math.random = r;', false],
+  coat:         [START + 'const r = rand; rand = () => 0.01; maybeCoatOffer(); rand = r;', false],
   firesale:     [START + 'leFireSale();', false],
   safehouse:    [START + "if (typeof openSafehouse === 'function') { G.hasSafehouse = true; G.stash[DRUGS[0].name] = 20; openSafehouse(); } else { throw new Error('skip'); }", false],
   input:        [START + "openInput('deposit', 'Deposit how much?');", false],

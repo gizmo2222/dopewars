@@ -76,6 +76,16 @@ Your end title depends on final net worth (cash + bank - debt) and scales with t
 
 The game-over screen also shows a **report card**: profit or loss on each item (sale price minus your average buying price; goods you found count as pure profit), your best single sale, the interest your debt ran up, and what busts, muggings and the loan shark cost you (Candy Wars: inspections, bullies, parents).
 
+### Seeds
+
+Every game runs on a numbered seed that decides its prices, events and offers. The game-over screen
+shows it with two buttons: **Replay this seed** starts the same game again on the same settings, and
+**Copy link** copies a link ending in `?seed=N` (if the browser blocks the clipboard, the link is
+selected so you can copy it yourself). Opening that link and pressing START plays seed N on whatever
+settings you pick there; a saved game in progress still resumes first, and the seed waits for your next
+new game. Same seed, same settings and the same moves give the same game. A seed is a whole number from
+1 to 4294967295; anything else after `?seed=` is ignored and you get a random seed.
+
 ---
 
 ## Themes
