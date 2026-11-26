@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fOU6VekGNqlQk5NDdKbCW3S4A4MdIdhgsZEQ91dADEk='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d/9HQ2XvksOlt625ZPTGEbQ5/oHyp8jAad4bRXi8yZ8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <title>DOPE WARS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&display=swap" rel="stylesheet">
@@ -295,6 +295,7 @@
     }
     .modal-ok:hover { background: #f0d050; }
     .modal-ok.alt { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+    .modal-ok:disabled { opacity: 0.4; cursor: default; }
 
     /* GAME OVER */
     .gameover { position: fixed; inset: 0; background: rgba(0,0,0,0.96); display: flex; align-items: center; justify-content: center; z-index: 200; }
@@ -547,6 +548,19 @@
   </div>
 </div>
 
+<!-- BUST MODAL: pay the fine or run -->
+<div class="overlay hidden" id="bustOverlay">
+  <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="bustTitle" aria-describedby="bustMsg">
+    <div id="bustTitle" class="modal-title">BUSTED!</div>
+    <div class="modal-msg" id="bustMsg"></div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="modal-ok" id="bustPay" data-act="payBust">PAY</button>
+      <button class="modal-ok alt" id="bustRun" data-act="runBust">RUN</button>
+    </div>
+    <div id="bustNote" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+  </div>
+</div>
+
 <!-- SAFEHOUSE MODAL -->
 <div class="overlay hidden" id="safehouseOverlay">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="safehouseTitle" style="max-width:520px;text-align:left">
@@ -689,6 +703,7 @@
 
       <div class="help-h">RANDOM EVENTS</div>
       <div style="margin-bottom:4px">Every time you travel there's a chance something happens — a police raid, a price surge, a drought, a mugger, a found stash, or a tip from a snitch. Some events can be mitigated with upgrades.</div>
+      <div style="margin-bottom:4px">When the cops <strong>bust</strong> you with product on you, you choose: <strong>PAY</strong> a fine (20% of what you carry at today's prices, at least $500, half again on a heat day) and keep everything, or <strong>RUN</strong>. Running is a 25–75% chance: the fuller your coat, the slower you are. Get away and you lose nothing; get caught and you lose more than a plain bust (half your stash plus another 10%, a quarter plus 10% with the gun) and the car may be impounded.</div>
       <div style="margin-bottom:4px">From day 3 a <strong>Bulk Order</strong> can come in: a buyer in another city wants a pile of one of the cheapest drugs by a set day, at a fixed price well over the street. Show up in time holding the full amount and hit <strong>FILL ORDER</strong> above the market; short counts for nothing.</div>
       <div style="margin-bottom:12px">The loan shark won't visit before day 6. After day 15 visits escalate (in a 10- or 15-day game, after halfway: day 5 or 7). From then on, late-game events can also occur: a <strong>Fire Sale</strong> (cheap bulk buy), a <strong>Market Cornered</strong> (rival blocks a drug for 2–3 days), a <strong>Tip-Off</strong> (warning about a police sweep), or a <strong>Contact Burned</strong> (supplier unavailable 3 days).</div>
 
@@ -1222,7 +1237,7 @@
   const carried = ()   => Object.values(G.stash).reduce((a, b) => a + b, 0);
   // Run totals for the game-over report card (B2) and achievements (B13), saved with the game and checked by
   // cleanSave. debtFreeDay: the first day the debt was paid to 0 (0 = not yet); orders: bulk orders filled.
-  const freshStats = () => ({ profit: {}, interest: 0, busts: 0, bustUnits: 0, muggings: 0, mugged: 0, sharked: 0, best: null, debtFreeDay: 0, orders: 0 });
+  const freshStats = () => ({ profit: {}, interest: 0, busts: 0, bustUnits: 0, fined: 0, muggings: 0, mugged: 0, sharked: 0, best: null, debtFreeDay: 0, orders: 0 });
   // Debt on the last day if it is not paid down: interest compounds once per trip, rounded like travel().
   // Late game (escalating shark, late-game events) starts after day 15, or halfway through a shorter game (B7).
   const lateDay = () => Math.min(15, Math.floor(G.maxDays / 2));
@@ -1270,12 +1285,14 @@
       corneredDrug: null, corneredUntil: 0,
       tippedCity: null,   tippedExpiry: 0,
       pendingFireSale: null,
+      bust: null,       // a bust waiting for PAY or RUN: { fine, chance }
       order: null,
       seen: {},
       hasGun: false, hasBurner: false, hasCar: false, hasSupplier: false, hasSafehouse: false,
     };
     document.getElementById('gameOver').classList.add('hidden');
     document.getElementById('eventOverlay').classList.add('hidden');
+    document.getElementById('bustOverlay').classList.add('hidden');
     const interestPct = Math.round((SETTINGS.interest - 1) * 100);
     renderHeaderSub();
     generateMarket();
@@ -1369,32 +1386,19 @@
     const ev = pickEvent();
     // block shark before day 6, and when debt is cleared
     if (ev.type === 'shark' && (G.day <= 5 || G.debt <= 0)) return;
-    showEvent(ev.title, applyEvent(ev.type) || ev.msg);
+    const msg = applyEvent(ev.type);
+    if (ev.type === 'bust' && G.bust) return; // the bust modal asks pay or run
+    showEvent(ev.title, msg || ev.msg);
   }
 
   const MUG_CASH_SHARE = 0.2; // muggers take at least this share of the cash carried
   function applyEvent(type) {
     const say = (m, c) => { addLog(m, c); return m; };
     if (type === 'bust') {
-      let lost = 0;
-      let fraction = G.hasGun ? 0.25 : 0.5;
-      if (G.heatDay) fraction = Math.min(0.9, fraction + 0.2);
-      Object.keys(G.stash).forEach(k => {
-        const take = Math.floor(G.stash[k] * fraction);
-        G.stash[k] -= take;
-        lost += take;
-        if (G.stash[k] <= 0) delete G.stash[k];
-      });
-      G.stats.busts++; G.stats.bustUnits += lost;
-      let carNote = '';
-      if (G.hasCar && rand() < CAR_IMPOUND) {
-        const u = UPGRADES.find(x => x.id === 'car');
-        G.hasCar = false;
-        carNote = ` The cops impounded your ${u.label}.`;
-      }
-      const heatNote = G.heatDay ? ' (heat day)' : '';
-      const gunNote  = G.hasGun  ? ' (gun reduced losses)' : '';
-      return say(`BUST! Lost ${lost} units to the cops${gunNote}${heatNote}.${carNote}`, 'bad');
+      if (G.bust) return '';                   // already caught, waiting on pay or run
+      if (carried() <= 0) return bustLoss(0);  // nothing on you: a 0-unit bust, as before
+      openBust({ fine: bustFine(), chance: runChance() });
+      return '';
     } else if (type === 'surge') {
       Object.keys(G.prices).forEach(k => {
         G.prices[k] = Math.round(G.prices[k] * (1.5 + rand()));
@@ -1466,6 +1470,75 @@
         addLog('Snitch had nothing useful to say.', '');
       }
     }
+  }
+
+  /* ─── BUST: pay or run ─── */
+  const BUST_FINE_MIN = 500, BUST_FINE_SHARE = 0.2, BUST_HEAT_FINE = 1.5, RUN_CAUGHT_EXTRA = 0.1;
+  // Fine: a share of the goods carried at today's prices (base price where none is quoted here).
+  function bustFine() {
+    const value = Object.keys(G.stash).reduce((s, k) =>
+      s + G.stash[k] * (G.prices[k] || (DRUGS.find(d => d.name === k) || { base: 0 }).base), 0);
+    return Math.round(Math.max(BUST_FINE_MIN, value * BUST_FINE_SHARE) * (G.heatDay ? BUST_HEAT_FINE : 1));
+  }
+  // A fuller coat is slower: 75% with empty pockets down to 30% when full, never under 25%.
+  const runChance = () => Math.round(100 * Math.min(0.75, Math.max(0.25, 0.75 - 0.45 * carried() / Math.max(1, G.coat)))) / 100;
+  // The goods lost when caught: today's bust, plus `extra` on the fraction after a failed run.
+  function bustLoss(extra) {
+    let lost = 0;
+    let fraction = G.hasGun ? 0.25 : 0.5;
+    if (G.heatDay) fraction = Math.min(0.9, fraction + 0.2);
+    fraction = Math.min(0.9, fraction + extra);
+    Object.keys(G.stash).forEach(k => {
+      const take = Math.floor(G.stash[k] * fraction);
+      G.stash[k] -= take;
+      lost += take;
+      if (G.stash[k] <= 0) delete G.stash[k];
+    });
+    G.stats.busts++; G.stats.bustUnits += lost;
+    let carNote = '';
+    if (G.hasCar && rand() < CAR_IMPOUND) {
+      const u = UPGRADES.find(x => x.id === 'car');
+      G.hasCar = false;
+      carNote = ` The cops impounded your ${u.label}.`;
+    }
+    const heatNote = G.heatDay ? ' (heat day)' : '';
+    const gunNote  = G.hasGun  ? ' (gun reduced losses)' : '';
+    const msg = `BUST! Lost ${lost} units to the cops${gunNote}${heatNote}.${carNote}`;
+    addLog(msg, 'bad');
+    return msg;
+  }
+  function openBust(b) {
+    if (b) G.bust = b;
+    if (!G.bust) return;
+    const { fine, chance } = G.bust, short = G.cash < fine, pct = Math.round(chance * 100);
+    document.getElementById('bustMsg').textContent =
+      `Cops stop you holding ${carried()} units. Pay ${fmt(fine)} and keep it all, or run for it (${pct}% chance). Get caught running and you lose more than a plain bust.`;
+    const pay = document.getElementById('bustPay');
+    pay.textContent = `PAY ${fmt(fine)}`;
+    pay.disabled = short;
+    document.getElementById('bustRun').textContent = `RUN (${pct}%)`;
+    document.getElementById('bustNote').textContent = short ? `Not enough cash: you have ${fmt(G.cash)} on you.` : '';
+    document.getElementById('bustOverlay').classList.remove('hidden');
+    document.getElementById(short ? 'bustRun' : 'bustPay').focus();
+  }
+  function closeBust() {
+    G.bust = null;
+    document.getElementById('bustOverlay').classList.add('hidden');
+    renderAll();
+  }
+  function payBust() {
+    if (!G.bust || G.cash < G.bust.fine) return;
+    const fine = G.bust.fine;
+    G.cash -= fine;
+    G.stats.busts++; G.stats.fined += fine;
+    addLog(`Paid the cops ${fmt(fine)} and walked away with your stash.`, 'warn');
+    closeBust();
+  }
+  function runBust() {
+    if (!G.bust) return;
+    if (rand() < G.bust.chance) addLog('You ran for it and lost them. Kept everything.', 'good');
+    else bustLoss(RUN_CAUGHT_EXTRA);
+    closeBust();
   }
 
   function showEvent(title, msg) {
@@ -1743,6 +1816,7 @@
   const DAILY_BORROW_LIMIT = 10000;
 
   function travel(city) {
+    if (G.bust) { openBust(); return; } // answer the cops first
     if (city === G.city) return;
     G.city = city;
     G.supplierBoughtDrug = null;
@@ -2129,7 +2203,7 @@
     if (s.stats === undefined) s.stats = freshStats(); // saves from before the report card
     const st = s.stats;
     if (!isObj(st) || !isObj(st.profit) || !Object.keys(st.profit).every(k => items.has(k) && isNum(st.profit[k]))) return null;
-    const statNums = ['interest', 'busts', 'bustUnits', 'muggings', 'mugged', 'sharked', 'debtFreeDay', 'orders'];
+    const statNums = ['interest', 'busts', 'bustUnits', 'fined', 'muggings', 'mugged', 'sharked', 'debtFreeDay', 'orders'];
     if (!statNums.every(k => st[k] === undefined || isNum(st[k]))) return null;
     statNums.forEach(k => { if (st[k] === undefined) st[k] = 0; });
     if (st.best === undefined) st.best = null;
@@ -2144,6 +2218,8 @@
       if (Object.keys(row).length) seen[city] = row;
     });
     s.seen = seen;
+    const b = s.bust; // a bad pending bust is dropped, not the save
+    if (!(isObj(b) && isNum(b.fine) && b.fine > 0 && isNum(b.chance) && b.chance >= 0 && b.chance <= 1)) s.bust = null;
     const fs = s.pendingFireSale;
     if (fs !== null && fs !== undefined && !(isObj(fs) && items.has(fs.drug) && isNum(fs.qty) && isNum(fs.price))) return null;
     return s;
@@ -2165,6 +2241,7 @@
       renderHeaderSub();
       addLog('Session restored. Welcome back.', 'warn');
       renderAll();
+      if (G.bust) openBust();
       return true;
     } catch(e) { return false; }
   }
@@ -2368,6 +2445,7 @@
       row('Best trade', st.best ? `${st.best.qty}x ${esc(st.best.drug)} ${signed(st.best.profit)}` : '—', st.best ? tone(st.best.profit) : 'var(--muted)') +
       row(L.interest, fmt(st.interest), bad(st.interest)) +
       row(L.busts, `${st.busts} (${st.bustUnits} lost)`, bad(st.busts)) +
+      row('Fines paid', fmt(st.fined || 0), bad(st.fined)) +
       row(L.mugs, `${st.muggings} (${fmt(st.mugged)})`, bad(st.muggings)) +
       row(L.shark, fmt(st.sharked), bad(st.sharked));
   }
@@ -2375,6 +2453,7 @@
   /* ─── GAME OVER ─── */
   function endGame() {
     if (G.ended) return;
+    if (G.bust) { G.stats.busts++; G.bust = null; document.getElementById('bustOverlay').classList.add('hidden'); } // caught at the end
     G.ended = true;
     const net = G.cash + G.bank - G.debt;
     const [topTier, midTier, lowTier] = titleTiers();
@@ -2621,7 +2700,7 @@
     buyUpgrade, closeHelp, closeHighScores, closeInput, closePriceBook, closeSafehouse,
     closeSettings, confirmEndGame, confirmInput, copySeedLink, declineCoatOffer, declineFireSale,
     dismissEvent, exportBackup, fillOrder, importBackup, openBorrow, openHelp,
-    openHighScores, openInput, openPriceBook, openSafehouse, openSettings, payAllLoan,
+    openHighScores, openInput, openPriceBook, openSafehouse, openSettings, payAllLoan, payBust, runBust,
     selectTheme, sellDrug, shRetrieve, shRetrieveOne, shStash, shStashOne,
     startDaily, startFromSettings, supplierBuy, toggleTray, withdrawAll,
     copyShare: () => copyField(document.getElementById('goShare'), document.getElementById('goShareMsg'), 'Result'),

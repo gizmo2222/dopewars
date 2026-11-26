@@ -168,7 +168,12 @@ for (const name of GAMES) {
     const to = g.run('CITIES[1].name');
     g.run(`G.stash = { A: 10 }; G.tippedCity = ${JSON.stringify(to)}; G.tippedExpiry = 5`);
     g.call('travel', to);
-    assert.equal(g.G.stash.A, 5);
+    if (name === 'dopewars') { // B18: the cops ask pay or run; a failed run takes 60%
+      assert.equal(g.hidden('bustOverlay'), false);
+      rigq(g, [0.99]);
+      g.call('runBust');
+      assert.equal(g.G.stash.A, 4);
+    } else assert.equal(g.G.stash.A, 5);
     assert.match(logs(g), /ignored the (tip|warning)/);
     assert.equal(g.G.tippedCity, null);
     assert.equal(g.G.tippedExpiry, 0);
@@ -196,7 +201,8 @@ for (const name of GAMES) {
     g.run(`G.stash = { A: 10 }; G.tippedCity = ${JSON.stringify(to)}; G.tippedExpiry = 2`);
     g.call('travel', to);
     assert.equal(g.G.day, 2);
-    assert.equal(g.G.stash.A, 5);
+    if (name === 'dopewars') assert.equal(g.hidden('bustOverlay'), false); // B18: caught, pay or run
+    else assert.equal(g.G.stash.A, 5);
   });
 
   // ---- random events on travel ----
@@ -324,11 +330,19 @@ for (const name of GAMES) {
     g.run('G.stash = { A: 10 }');
     rigq(g, [0.5, 0]); // bust returns its log text
     g.call('travel', g.run('CITIES[1].name'));
-    assert.match(g.run('msgs[0]'), /Lost 5 (units|items)/);
-    assert.equal(g.G.stash.A, 5);
+    let shown = 0;
+    if (name === 'dopewars') { // B18: a bust opens its own modal, not the event popup
+      assert.equal(g.run('msgs.length'), 0);
+      assert.equal(g.G.stash.A, 10);
+      g.run('G.bust = null');
+    } else {
+      assert.match(g.run('msgs[0]'), /Lost 5 (units|items)/);
+      assert.equal(g.G.stash.A, 5);
+      shown = 1;
+    }
     rigq(g, [0.5, 1.5 / 9]); // surge returns nothing, so the event's own message is shown
     g.call('travel', g.run('CITIES[2].name'));
-    assert.equal(g.run('msgs[1]'), g.run('EVENTS[1].msg'));
+    assert.equal(g.run(`msgs[${shown}]`), g.run('EVENTS[1].msg'));
   });
 
   test(`${name}: the extra shark visit shows the event's own message`, () => {
