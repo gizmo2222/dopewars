@@ -62,6 +62,10 @@
     .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
     .stat-val { font-size: 16px; color: var(--accent); font-weight: bold; }
     .stat-val.danger { color: var(--red); }
+    .stat-proj { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .stat-proj:empty { display: none; }
+    .input-hint { font-size: 12px; color: var(--red); margin: -6px 0 12px; }
+    .input-hint:empty { display: none; }
     .stat-hint { font-size: 12px; color: var(--muted); }
     .stat-tray {
       display: none;
@@ -447,6 +451,7 @@
           <button type="button" class="stat-toggle" id="toggle-debt" aria-expanded="false" aria-controls="tray-debt" onclick="toggleTray('debt')">
             <span class="stat-label">Owe Parents <span class="stat-hint">▾</span></span>
             <span class="stat-val danger" id="debtDisplay">$5,000</span>
+            <span class="stat-proj" id="debtProjection"></span>
           </button>
           <div class="stat-tray" id="tray-debt" onclick="event.stopPropagation()">
             <button onclick="closeTray();openBorrow()">Ask for more</button>
@@ -607,7 +612,7 @@
       <div style="margin-bottom:12px">Enter a quantity and hit <strong>BUY</strong>, or hit <strong>MAX</strong> to buy as much as your coins and bag space allow. To sell, use the quantity field in Your Bag and hit <strong>SELL</strong>. Your average cost and profit/loss % are shown for each item you're holding.</div>
 
       <div class="help-h">ALLOWANCE DEBT &amp; PIGGY BANK</div>
-      <div style="margin-bottom:12px">You may start with an allowance advance from your parents that compounds daily. Pay it off fast — at <span id="helpRate">10%/day</span> it grows quickly! The piggy bank keeps your coins safe from random events. Click <strong>Coins</strong> or <strong>Owe Parents</strong> in the Finances panel to deposit, withdraw, borrow, or pay. From day 3 you can ask your parents for more, up to $10,000 a day.</div>
+      <div style="margin-bottom:12px">You may start with an allowance advance from your parents that compounds daily. Pay it off fast — at <span id="helpRate">10%/day</span> it grows quickly! The piggy bank keeps your coins safe from random events. Click <strong>Coins</strong> or <strong>Owe Parents</strong> in the Finances panel to deposit, withdraw, borrow, or pay. From day 3 you can ask your parents for more, up to $10,000 a day. The small line under Owe Parents shows what you will owe on the last day if you never pay it back.</div>
 
       <div class="help-h">GEAR</div>
       <div style="margin-bottom:4px">Buy these from the <strong>Gear Shop</strong> when you can afford them:</div>
@@ -645,6 +650,7 @@
   <div class="input-box" role="dialog" aria-modal="true" aria-labelledby="inputLabel">
     <label id="inputLabel" for="inputField">Amount</label>
     <input type="number" id="inputField" inputmode="numeric" min="0" value="0">
+    <div class="input-hint" id="inputHint" aria-live="polite"></div>
     <div class="btn-row">
       <button class="input-confirm" onclick="confirmInput()">CONFIRM</button>
       <button class="input-cancel" onclick="closeInput()">CANCEL</button>
@@ -1031,6 +1037,21 @@
   const carried = ()   => Object.values(G.stash).reduce((a, b) => a + b, 0);
   // Run totals for the game-over report card (B2), saved with the game and checked by cleanSave.
   const freshStats = () => ({ profit: {}, interest: 0, busts: 0, bustUnits: 0, muggings: 0, mugged: 0, sharked: 0, best: null });
+  // Debt on the last day if it is not paid down: interest compounds once per trip, rounded like travel().
+  const tripsLeft = () => Math.max(0, G.maxDays - G.day);
+  function projectDebt(debt) {
+    for (let i = tripsLeft(); i > 0; i--) debt = Math.round(debt * SETTINGS.interest);
+    return debt;
+  }
+  const debtWarning = debt => debt > 0 && tripsLeft() ? `At this rate you owe ${fmt(projectDebt(debt))} on day ${G.maxDays}.` : '';
+  // Hint under the borrow / repay amount: what the debt grows to after this amount.
+  function debtHint(action, amt) {
+    const a = Math.max(0, amt || 0);
+    if (action === 'borrow') return debtWarning(G.debt + Math.min(a, Math.max(0, DAILY_BORROW_LIMIT - (G.borrowedToday || 0))));
+    if (action !== 'loan') return '';
+    const left = G.debt - Math.min(a, G.cash, G.debt);
+    return left <= 0 ? 'That clears your debt.' : debtWarning(left);
+  }
   const citySpecialty = () => (CITIES.find(c => c.name === G.city) || {}).specialty;
 
   /* ─── GAME INIT ─── */
@@ -1589,6 +1610,7 @@
     inputAction = action;
     document.getElementById('inputLabel').textContent = labelText;
     document.getElementById('inputField').value = 0;
+    document.getElementById('inputHint').textContent = debtHint(action, 0);
     document.getElementById('inputOverlay').classList.remove('hidden');
     document.getElementById('inputField').focus();
     document.getElementById('inputField').select();
@@ -1597,6 +1619,9 @@
     inputAction = null;
     document.getElementById('inputOverlay').classList.add('hidden');
   }
+  document.getElementById('inputField').addEventListener('input', () => {
+    document.getElementById('inputHint').textContent = debtHint(inputAction, parseInt(document.getElementById('inputField').value) || 0);
+  });
   function confirmInput() {
     const amt    = parseInt(document.getElementById('inputField').value) || 0;
     const action = inputAction;
@@ -1619,7 +1644,7 @@
       if (remaining <= 0) { addLog("Your parents won't advance any more today.", 'bad'); return; }
       const a = Math.min(amt, remaining);
       G.cash += a; G.debt += a; G.borrowedToday += a;
-      addLog(`Got ${fmt(a)} advance from parents. Total owed: ${fmt(G.debt)}. Can borrow more today: ${fmt(remaining - a)}.`, 'warn');
+      addLog(`Got ${fmt(a)} advance from parents. Total owed: ${fmt(G.debt)}. Can borrow more today: ${fmt(remaining - a)}.${G.debt > 0 && tripsLeft() ? ' ' + debtWarning(G.debt) : ''}`, 'warn');
     }
     renderAll();
   }
@@ -1850,6 +1875,7 @@
     document.getElementById('cashDisplay').textContent = fmt(G.cash);
     document.getElementById('bankDisplay').textContent = fmt(G.bank);
     document.getElementById('debtDisplay').textContent = fmt(G.debt);
+    document.getElementById('debtProjection').textContent = G.debt > 0 && tripsLeft() ? `${fmt(projectDebt(G.debt))} by day ${G.maxDays}` : '';
     document.getElementById('coatDisplay').textContent = carried() + ' / ' + G.coat;
 
     const badge = (id, suffix = '') => { const u = UPGRADES.find(x => x.id === id); return `${u.icon} ${u.short}${suffix}`; };
