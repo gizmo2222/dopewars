@@ -116,6 +116,10 @@ Presets are available in Settings. Individual settings can be customised after s
 ## High Scores
 
 Saved to `localStorage` in your browser. Dope Wars and Candy Wars maintain separate leaderboards.
+Each theme and difficulty (Easy, Medium, Hard, or Custom when you change a setting) keeps its own top 10,
+and each score shows the title you ended on. The game-over screen shows the list for the game you just
+played; the SCORES button lets you pick any theme and difficulty, or all of them. Scores saved by older
+versions have no theme, so they show under every theme.
 
 ---
 

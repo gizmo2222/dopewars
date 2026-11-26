@@ -110,6 +110,17 @@ for (const name of GAMES) {
     assert.match(html, /&#60;img/);
   });
 
+  test(`${name}: high-score entries with an unknown theme, difficulty or title are dropped`, () => {
+    const g = newGame(name, noEvents);
+    const ok = { net: 5, days: 30, cash: 100, debt: 0, interest: 1.1, date: 'd' };
+    const theme = g.run('Object.keys(THEMES)[0]');
+    g.localStorage.setItem(name + '_scores', JSON.stringify([
+      ok, { ...ok, theme, diff: 'hard' }, { ...ok, theme: '__proto__' }, { ...ok, theme: XSS },
+      { ...ok, diff: 'insane' }, { ...ok, title: XSS }, { ...ok, theme: 5 },
+    ]));
+    assert.equal(g.run('loadScores().length'), 2);
+  });
+
   test(`${name}: the page declares a Content-Security-Policy that blocks remote scripts`, () => {
     const html = fs.readFileSync(path.join(__dirname, '..', name + '.html'), 'utf8');
     const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);

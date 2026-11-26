@@ -250,6 +250,8 @@
     .city-grid.locked .city-btn { opacity: .35; }
     .overlay, .input-overlay, .gameover { overflow-y: auto; padding: 8px; }
     .modal-box, .input-box, .go-box { margin: auto; }
+    .hs-filter { display: flex; gap: 8px; margin-bottom: 10px; }
+    .hs-filter select { flex: 1; min-width: 0; background: var(--bg3); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font: inherit; font-size: 13px; padding: 6px; }
     .modal-box {
       background: var(--bg2);
       border: 2px solid var(--accent2);
@@ -624,6 +626,10 @@
 <div class="overlay hidden" id="highScoresOverlay">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="scoresTitle" style="max-width:520px;text-align:left">
     <div id="scoresTitle" class="modal-title" style="margin-bottom:14px">HIGH SCORES</div>
+    <div class="hs-filter">
+      <select id="hsTheme" aria-label="Theme"></select>
+      <select id="hsDiff" aria-label="Difficulty"></select>
+    </div>
     <div id="highScoreTableModal"></div>
     <button class="modal-ok" id="scoresClose" style="width:100%;margin-top:18px" onclick="closeHighScores()">CLOSE</button>
   </div>
@@ -651,6 +657,7 @@
     </div>
     <div style="border-top:1px solid var(--border);padding-top:14px">
       <div style="font-family:'Fredoka One',cursive;font-size:20px;color:var(--accent);letter-spacing:2px;margin-bottom:8px">HIGH SCORES</div>
+      <div id="highScoreCaption" style="color:var(--muted);font-size:12px;margin-bottom:6px"></div>
       <div id="highScoreTable"></div>
     </div>
   </div>
@@ -919,10 +926,20 @@
     document.getElementById('helpOverlay').classList.add('hidden');
   }
   function openHighScores() {
-    renderHighScores(loadScores(), 'highScoreTableModal');
+    const th = document.getElementById('hsTheme'), df = document.getElementById('hsDiff');
+    th.innerHTML = '<option value="all">All themes</option>' +
+      Object.keys(THEMES).map(id => `<option value="${id}">${esc(THEMES[id].location)}</option>`).join('');
+    df.innerHTML = ['all', ...DIFFS].map(d => `<option value="${d}">${d === 'all' ? 'All difficulties' : diffLabel(d)}</option>`).join('');
+    th.value = SETTINGS.theme;
+    df.value = currentDiff();
+    renderScoreModal();
     document.getElementById('highScoresOverlay').classList.remove('hidden');
     document.getElementById('scoresClose').focus();
   }
+  function renderScoreModal() {
+    renderHighScores(filterScores(loadScores(), document.getElementById('hsTheme').value, document.getElementById('hsDiff').value), 'highScoreTableModal');
+  }
+  ['hsTheme', 'hsDiff'].forEach(id => document.getElementById(id).addEventListener('change', renderScoreModal));
   function closeHighScores() {
     document.getElementById('highScoresOverlay').classList.add('hidden');
   }
@@ -1677,11 +1694,26 @@
   function loadScores() {
     try {
       const raw = JSON.parse(localStorage.getItem('candywars_scores') || '[]');
-      return Array.isArray(raw) ? raw.filter(s => isObj(s) && ['net', 'days', 'cash', 'interest'].every(k => isNum(s[k]))) : [];
+      return Array.isArray(raw) ? raw.filter(s => isObj(s) && ['net', 'days', 'cash', 'interest'].every(k => isNum(s[k])) &&
+        (s.theme === undefined || Object.prototype.hasOwnProperty.call(THEMES, s.theme)) &&
+        (s.diff === undefined || DIFFS.includes(s.diff)) &&
+        (s.title === undefined || TITLES.includes(s.title))) : [];
     }
     catch(e) { return []; }
   }
-  function saveScore(net) {
+  // Scores are kept and shown per theme and difficulty (top 10 of each). Scores saved before that
+  // have no theme or difficulty: they show under every theme, at the preset their settings match.
+  const DIFFS  = ['easy', 'medium', 'hard', 'custom'];
+  const TITLES = ['CANDY TYCOON!', 'SUGAR BARON', 'SWEET SELLER', 'SMALL TIMER', 'BROKE KID'];
+  const diffLabel = d => d.toUpperCase();
+  const presetOf = (s, keys) => Object.keys(PRESETS).find(p => keys.every(k => PRESETS[p][k] === s[k])) || 'custom';
+  const currentDiff = () => presetOf(SETTINGS, SETTING_KEYS);
+  const scoreDiff = s => DIFFS.includes(s.diff) ? s.diff : presetOf(s, ['days', 'cash', 'debt', 'interest']);
+  function filterScores(scores, theme, diff) {
+    return scores.filter(s => (theme === 'all' || !s.theme || s.theme === theme) && (diff === 'all' || scoreDiff(s) === diff)).slice(0, 10);
+  }
+  const scoreBucket = (theme, diff) => `${themeOf(theme).location} · ${diffLabel(diff)}`;
+  function saveScore(net, title) {
     const scores = loadScores();
     scores.push({
       net,
@@ -1690,11 +1722,15 @@
       debt:     SETTINGS.debt,
       interest: SETTINGS.interest,
       date:     new Date().toLocaleDateString(),
+      theme:    SETTINGS.theme,
+      diff:     currentDiff(),
+      ...(TITLES.includes(title) ? { title } : {}),
     });
     scores.sort((a, b) => b.net - a.net);
-    scores.splice(10);
-    try { localStorage.setItem('candywars_scores', JSON.stringify(scores)); } catch(e) {}
-    return scores;
+    const perBucket = {};   // keep the top 10 of each theme and difficulty
+    const kept = scores.filter(s => { const k = (s.theme || '') + '|' + scoreDiff(s); perBucket[k] = (perBucket[k] || 0) + 1; return perBucket[k] <= 10; });
+    try { localStorage.setItem('candywars_scores', JSON.stringify(kept)); } catch(e) {}
+    return filterScores(kept, SETTINGS.theme, currentDiff());
   }
   function renderHighScores(scores, elId = 'highScoreTable') {
     const el = document.getElementById(elId);
@@ -1705,7 +1741,7 @@
       const interestPct = Math.round((s.interest - 1) * 100);
       return `<div style="display:grid;grid-template-columns:28px 1fr auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px">
         <span style="font-size:14px">${rank}</span>
-        <span style="color:var(--muted)">${s.days}d · $${s.cash.toLocaleString()} start · ${interestPct}% int · ${esc(s.date)}</span>
+        <span style="color:var(--muted)">${s.title ? esc(s.title) + ' · ' : ''}${s.days}d · $${s.cash.toLocaleString()} start · ${interestPct}% int · ${esc(s.date)}</span>
         <span style="color:${color};font-weight:bold">${s.net < 0 ? '-' : ''}${fmt(s.net)}</span>
       </div>`;
     }).join('');
@@ -1739,7 +1775,8 @@
       `<strong>Net Worth: ${net < 0 ? '-' : ''}${fmt(net)}</strong><br><br>` +
       flavor;
 
-    const scores = saveScore(net);
+    const scores = saveScore(net, title);
+    document.getElementById('highScoreCaption').textContent = scoreBucket(SETTINGS.theme, currentDiff());
     saveGame();
     renderHighScores(scores);
     document.getElementById('gameOver').classList.remove('hidden');
