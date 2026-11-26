@@ -559,6 +559,90 @@ for (const name of GAMES) {
     assert.match(g.el('highScoreTableModal').innerHTML, /No scores yet/);
   });
 
+  // ---- B1: high scores per theme and difficulty ----
+  const medium = { days: 30, cash: 2000, debt: 5000, interest: 1.1, events: 0.38, coat: 100 };
+  const hard = { days: 30, cash: 1000, debt: 10000, interest: 1.15, events: 0.5, coat: 50 };
+
+  test(`${name}: saveScore records theme, difficulty and end title, and the row shows the title`, () => {
+    const g = newGame(name, medium);
+    const title = TEXT[name].titles[2];
+    g.ctx.__t = title;
+    g.run('saveScore(500, __t)');
+    const s = scoresOf(g)[0];
+    assert.equal(s.theme, g.run('SETTINGS.theme'));
+    assert.equal(s.diff, 'medium');
+    assert.equal(s.title, title);
+    g.run('saveScore(400, "NOT A TITLE")');
+    assert.equal(scoresOf(g)[1].title, undefined);
+    assert.equal(newGame(name, noEvents).run('currentDiff()'), 'custom');
+    g.run('renderHighScores(loadScores())');
+    assert.ok(g.el('highScoreTable').innerHTML.includes(g.run('esc(__t)') + ' · 30d'));
+  });
+
+  test(`${name}: each theme and difficulty keeps its own top 10, and saveScore returns the current list`, () => {
+    const g = newGame(name, medium);
+    for (let i = 1; i <= 10; i++) g.run(`saveScore(${i * 1000})`);
+    g.ctx.__h = hard;
+    g.run('Object.assign(SETTINGS, __h)');
+    const out = Array.from(g.run('saveScore(5).map(s => s.net)'));
+    assert.deepEqual(out, [5]);
+    assert.equal(scoresOf(g).length, 11);
+    const other = g.run('Object.keys(THEMES)[1]');
+    g.ctx.__o = other;
+    g.run('SETTINGS.theme = __o');
+    assert.deepEqual(Array.from(g.run('saveScore(1).map(s => s.net)')), [1]);
+    assert.equal(scoresOf(g).length, 12);
+    g.run('Object.assign(SETTINGS, { cash: 2000, debt: 5000, interest: 1.1, events: 0.38, coat: 100 }); SETTINGS.theme = Object.keys(THEMES)[0]');
+    g.run('saveScore(1)');
+    assert.equal(scoresOf(g).filter(s => s.diff === 'medium' && s.theme === g.run('SETTINGS.theme')).length, 10);
+  });
+
+  test(`${name}: old scores without a theme show under every theme at the preset they match`, () => {
+    const legacy = [{ net: 700, days: 30, cash: 2000, debt: 5000, interest: 1.1, date: 'old' },
+                    { net: 600, days: 45, cash: 2000, debt: 5000, interest: 1.1, date: 'odd' }];
+    const g = loadGame(name, { storage: { [name + '_scores']: JSON.stringify(legacy) } });
+    for (const th of g.run('Object.keys(THEMES)')) {
+      g.ctx.__th = th;
+      assert.deepEqual(Array.from(g.run("filterScores(loadScores(), __th, 'medium').map(s => s.net)")), [700]);
+      assert.deepEqual(Array.from(g.run("filterScores(loadScores(), __th, 'custom').map(s => s.net)")), [600]);
+    }
+    assert.equal(g.run("filterScores(loadScores(), 'all', 'all').length"), 2);
+  });
+
+  test(`${name}: the high-score modal filters by theme and difficulty, starting at the current settings`, () => {
+    const g = newGame(name, medium);
+    g.run('saveScore(900)');
+    g.ctx.__h = hard;
+    g.run('Object.assign(SETTINGS, __h); saveScore(300); Object.assign(SETTINGS, { cash: 2000, debt: 5000, interest: 1.1, events: 0.38, coat: 100 })');
+    g.run('openHighScores()');
+    assert.equal(g.el('hsTheme').value, g.run('SETTINGS.theme'));
+    assert.equal(g.el('hsDiff').value, 'medium');
+    assert.match(g.el('hsTheme').innerHTML, /All themes/);
+    assert.match(g.el('hsDiff').innerHTML, /HARD/);
+    let html = g.el('highScoreTableModal').innerHTML;
+    assert.match(html, /\$900/);
+    assert.doesNotMatch(html, /\$300/);
+    g.el('hsDiff').value = 'hard';
+    g.el('hsDiff').dispatchEvent({ type: 'change' });
+    html = g.el('highScoreTableModal').innerHTML;
+    assert.match(html, /\$300/);
+    assert.doesNotMatch(html, /\$900/);
+    g.el('hsDiff').value = 'all';
+    g.el('hsDiff').dispatchEvent({ type: 'change' });
+    assert.match(g.el('highScoreTableModal').innerHTML, /\$900[\s\S]*\$300/);
+    g.el('hsTheme').value = g.run('Object.keys(THEMES)[1]');
+    g.el('hsTheme').dispatchEvent({ type: 'change' });
+    assert.match(g.el('highScoreTableModal').innerHTML, /No scores yet/);
+  });
+
+  test(`${name}: game over names the list it shows and saves the end title`, () => {
+    const g = newGame(name, medium);
+    g.run('endGame()');
+    const loc = g.run('themeOf(SETTINGS.theme).location');
+    assert.equal(g.el('highScoreCaption').textContent, `${loc} · MEDIUM`);
+    assert.equal(scoresOf(g)[0].title, g.el('goTitle').textContent);
+  });
+
   // ---- boundary values (one-unit edges) ----
   test(`${name}: one-dollar amounts are not treated as zero`, () => {
     const g = newGame(name, noEvents);
