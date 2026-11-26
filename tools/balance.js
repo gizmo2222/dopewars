@@ -23,7 +23,7 @@ const PROBE = `
 var __m = { ev:{}, late:{}, head:{}, bustUnits:0, bustValue:0, mugged:0, shark:0, interest:0, borrowed:0,
   fireOffered:0, fireTaken:0, fireUnits:0, coatOffered:0, coatTaken:0, coatAffordable:0, upgrades:{},
   profit:{}, sold:{}, bought:{}, peakNet:-Infinity, debtClearedDay:0, freeTrips:0, tippedBusts:0,
-  ordersOffered:0, ordersFilled:0, orderProfit:0 };
+  ordersOffered:0, ordersFilled:0, orderProfit:0, fined:0, bustsPaid:0, runsWon:0, runsLost:0 };
 (function () {
   const wrap = (name, fn) => { const orig = globalThis[name] || eval(name); globalThis[name] = fn(orig); eval(name + ' = globalThis.' + name); };
   wrap('applyEvent', o => function (t) {
@@ -38,6 +38,17 @@ var __m = { ev:{}, late:{}, head:{}, bustUnits:0, bustValue:0, mugged:0, shark:0
     if (t === 'shark') __m.shark += c0 - G.cash;
     return r;
   });
+  if (typeof runBust === 'function') {  // B18: a Dope Wars bust is answered with pay or run
+    const loss = (fn, after) => wrap(fn, o => function () {
+      const c0 = G.cash, u0 = carried(), v0 = Object.keys(G.stash).reduce((s, k) => s + G.stash[k] * (G.avgCost[k] || 0), 0);
+      const b0 = G.stats.busts; const r = o();
+      __m.bustUnits += u0 - carried();
+      __m.bustValue += v0 - Object.keys(G.stash).reduce((s, k) => s + G.stash[k] * (G.avgCost[k] || 0), 0);
+      after(c0, G.stats.busts > b0); return r;
+    });
+    loss('payBust', c0 => { __m.fined += c0 - G.cash; __m.bustsPaid++; });
+    loss('runBust', (c0, caught) => { if (caught) __m.runsLost++; else __m.runsWon++; });
+  }
   ['leFireSale', 'leMarketCornered', 'leTipOff', 'leBurnedContact'].forEach(n =>
     wrap(n, o => function () { __m.late[n] = (__m.late[n] || 0) + 1; if (n === 'leFireSale') __m.fireOffered++; return o.apply(this, arguments); }));
   wrap('applyHeadline', o => function () {
@@ -184,6 +195,7 @@ function prng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>
 function popups(g, s, rand) {
   for (let i = 0; i < 20; i++) {
     g.flushTimers();
+    if (g.run('!!G.bust'))            { g.run('G.cash >= G.bust.fine ? payBust() : runBust()'); continue; } // B18: pay when able, else run
     if (!g.hidden('fireSaleOverlay')) { g.run(s.fire(g, rand) ? 'acceptFireSale()' : 'declineFireSale()'); if (g.run('__m.lastFire !== G.day') && g.run('Object.keys(G.stash).length')) {} continue; }
     if (!g.hidden('coatOverlay'))     { g.run(s.coat(g, rand) ? 'acceptCoatOffer()' : 'declineCoatOffer()'); continue; }
     if (!g.hidden('eventOverlay'))    { g.run('dismissEvent()'); continue; }

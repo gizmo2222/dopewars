@@ -201,6 +201,42 @@ for (const name of GAMES) {
   });
 }
 
+// B18: a Dope Wars bust waiting for pay or run is saved and asks again on load.
+test('dopewars: a saved pending bust reopens its modal on load', () => {
+  const { g, save } = goodSave('dopewars');
+  const item = Object.keys(save.prices)[0];
+  save.stash = { [item]: 10 };
+  save.bust = { fine: 900, chance: 0.5 };
+  const g2 = loadGame('dopewars', { storage: { dopewars_game: JSON.stringify(save) } });
+  assert.deepEqual(JSON.parse(g2.run('JSON.stringify(G.bust)')), { fine: 900, chance: 0.5 });
+  assert.equal(g2.hidden('bustOverlay'), false);
+  assert.equal(g2.el('bustPay').textContent, 'PAY $900');
+  assert.equal(g2.el('bustRun').textContent, 'RUN (50%)');
+  assert.ok(g);
+});
+
+test('dopewars: a bad saved bust is dropped and the save still resumes', () => {
+  const bad = [XSS, { fine: '900', chance: 0.5 }, { fine: 900, chance: 2 }, { fine: -1, chance: 0.5 }, { fine: 900 }, [], 7];
+  bad.forEach((b, i) => {
+    const { g, save } = goodSave('dopewars');
+    save.bust = b;
+    assert.equal(tryLoad(g, save), true, `case ${i}`);
+    assert.equal(g.run('G.bust'), null, `case ${i}`);
+    assert.equal(g.hidden('bustOverlay'), true, `case ${i}`);
+  });
+  const { g, save } = goodSave('dopewars');
+  delete save.bust; // saves from before B18
+  assert.equal(tryLoad(g, save), true);
+  assert.equal(g.run('G.bust'), null);
+  assert.equal(g.run('G.stats.fined'), 0);
+});
+
+test('dopewars: a bad fines stat does not resume', () => {
+  const { g, save } = goodSave('dopewars');
+  save.stats.fined = '<b>';
+  assert.equal(tryLoad(g, save), false);
+});
+
 // tools/csphash.js on scratch copies: --check fails on a stale hash, --dry-run writes nothing,
 // the default mode (run here through docmap.js) fixes it and changes nothing else.
 test('csphash: check, dry run and rewrite on scratch copies', () => {

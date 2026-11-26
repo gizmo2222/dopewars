@@ -60,6 +60,8 @@ Each location has a specialty item (shown as ★) that is always available, pric
 
 Every time you travel there's a chance something happens — inspections, price surges, shortages, theft, found stashes, debt collector visits, and tips. The Protection upgrade mitigates inspections and theft. Paying off your debt stops collector visits.
 
+**Dope Wars busts: pay or run.** When the cops catch you holding product you choose. **PAY** a fine of 20% of what you carry at today's prices (at least $500, half again on a heat day) and keep everything; PAY is greyed out when your cash is short. Or **RUN**: a 25-75% chance that falls as your coat fills. Get away and you lose nothing; get caught and you lose a plain bust's share plus another 10% (half plus 10%, a quarter plus 10% with the gun), and the car may still be impounded. You cannot travel until you answer, and a saved game reopens the choice. Candy Wars inspections still take goods straight away.
+
 From day 3 (never in the last three days) a **Bulk Order / Party Order** can come in: a buyer in another location wants a large amount (60-80% of your carry) of one of the three cheapest items by a set day, 3-5 days out, at a fixed price well above market. Arrive in time holding the full amount and press FILL ORDER on the line above the market; fewer units pay nothing, and the order expires after its day. One order is open at a time.
 
 Debt collector visits are blocked before day 6. After day 15 they become increasingly frequent. In a 10- or
@@ -84,7 +86,7 @@ On the last day you cannot travel. Sell your stash, settle your accounts, and hi
 
 Your end title depends on final net worth (cash + bank - debt) and scales with the theme's priciest item, so every city or place is judged alike: over 500 times that item's base price for **KINGPIN!** (Candy Wars: **CANDY TYCOON!**), over 100 times for **MADE MAN** (**SUGAR BARON**), over 20 times for **STREET HUSTLER** (**SWEET SELLER**), and above $0 for **SURVIVOR** (**SMALL TIMER**). In New York that is $7.5M, $1.5M and $300k; the help screen shows the figures for your theme.
 
-The game-over screen also shows a **report card**: profit or loss on each item (sale price minus your average buying price; goods you found count as pure profit), your best single sale, the interest your debt ran up, and what busts, muggings and the loan shark cost you (Candy Wars: inspections, bullies, parents).
+The game-over screen also shows a **report card**: profit or loss on each item (sale price minus your average buying price; goods you found count as pure profit), your best single sale, the interest your debt ran up, what busts, muggings and the loan shark cost you (Candy Wars: inspections, bullies, parents), and in Dope Wars the bust fines you paid.
 
 ### Seeds
 
