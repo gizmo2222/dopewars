@@ -29,7 +29,7 @@ You start with some cash, a debt, and 30 days to make your fortune. Your final s
 ### Managing Your Money
 
 - **Cash** — what you carry; vulnerable to events
-- **Bank / Piggy Bank** — safe storage; deposit here to protect it
+- **Bank / Piggy Bank** — safe storage; deposit here to protect it. Cash you carry is at risk: a mugging (bully) takes $300–1,500 or a fifth of the cash on you, whichever is more, and a loan shark (parents) visit takes 10–25% of your debt or of the cash on you, whichever is more
 - **Debt** — compounds daily; ignore it and it will bury you
 
 Click the **Cash** or **Debt** labels in the Finances panel to deposit, withdraw, borrow, or repay. From day 3 you can borrow more, up to $10,000 a day; it adds to your debt and earns interest. Under the debt figure you see what it grows to by the last day if you never pay it down, and the borrow and repay boxes show that figure for the amount you type.

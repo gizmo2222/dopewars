@@ -2,7 +2,7 @@
 .SYNOPSIS
   Plays many scripted games of both game files and writes a balance report.
 .DESCRIPTION
-  Runs tools\balance.js: bot strategies (idle, random, greedy, trader, leverage, spikeOnly, specialist,
+  Runs tools\balance.js: bot strategies (idle, random, greedy, trader, banker (trader that banks spare cash), leverage, spikeOnly, specialist,
   fireOnly) play every theme of both games at every difficulty preset, one game per seed. Writes
   games.jsonl (one line per game) and summary.md (net worth, titles, item profit, events, offers,
   upgrades) to -Out. Reads the game files only; changes nothing in the repo. Exits non-zero if a game

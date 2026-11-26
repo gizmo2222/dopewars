@@ -90,38 +90,38 @@ needs the same fix in the other. Known drift:
 
 ## Doc map
 
-Line numbers are for `dopewars.html` / `candywars.html` (refreshed in overhaul phase 9). Functions sit at
+Line numbers are for `dopewars.html` / `candywars.html` (refresh them with `node tools\docmap.js` after an edit). Functions sit at
 two-space indent inside the one `<script>`, so `Select-String -Pattern '^  function name' .\dopewars.html`
 finds any of them if these drift.
 
 | Area | dopewars.html | candywars.html | Key symbols |
 |---|---|---|---|
-| CSS | 10-383 | 10-384 | theme vars at top of `<style>` |
-| Header, main layout (travel, market, stats, stash, log) | 385-468 | 386-468 | `#cityDisplay`, `#headerSub`, `#log` |
-| Event / coat (bag) / fire-sale modals | 469-501 | 469-501 | `#eventOverlay`, `#coatOverlay`, `#fireSaleOverlay` |
-| Safehouse modal | 502-511 | — | `#safehouseOverlay` |
-| Settings / help / high-score modals | 512-646 | 502-632 | `#settingsOverlay`, `#helpOverlay`, `#helpTiers`, `#highScoresOverlay` |
-| Amount input dialog, game-over screen, toast | 647-673 | 633-659 | `#inputOverlay`, `#gameOver`, `#toast` |
-| Data: themes (cities, items, prices, upgrade names, headlines, copy) | 676-883 | 662-870 | `DRUGS`, `THEMES` |
-| Data: random events | 884-895 | 871-882 | `EVENTS` |
-| State, modal open/close, settings, presets, theme switch | 896-1021 | 883-1004 | `G`, `SETTINGS`, `SETTING_KEYS`, `PRESETS` (972/955), `applyPreset`, `themeOf`, `applyTheme`, `readSettings`, `startFromSettings` |
-| Helpers | 1022-1028 | 1005-1011 | `rnd`, `fmt`, `gameInProgress`, `carried`, `citySpecialty` |
-| New game / state shape | 1029-1065 | 1012-1048 | `newGame` (the `G` object fields) |
-| Market generation | 1066-1098 | 1049-1079 | `generateMarket` |
-| Random events, END GAME confirm | 1099-1217 | 1080-1197 | `maybeEvent`, `applyEvent`, `showEvent`, `confirmEndGame`, `dismissEvent` |
-| Buy / sell / supplier | 1218-1298 | 1198-1278 | `calcMaxQty`, `addStock`, `executeBuy`, `readQty`, `buyDrug`, `buyMax`, `supplierBuy`, `sellDrug` |
-| Late-game events (after day 15) | 1299-1377 | 1279-1353 | `maybeLateEvent`, `leBurnedContact`, `leFireSale`, `leMarketCornered`, `leTipOff` |
-| Headlines | 1378-1403 | 1354-1379 | `applyHeadline` (headlines carry an `item:` tag) |
-| Travel (day tick, interest, events) | 1404-1461 | 1380-1429 | `travel`, `CAR_FREE_TRIPS`, `DAILY_BORROW_LIMIT` |
-| Coat / bag offer | 1462-1503 | 1430-1471 | `COAT_OFFERS`, `maybeCoatOffer`, `acceptCoatOffer` |
-| Upgrades shop | 1504-1571 | 1472-1538 | `UPGRADES`, `coatUpgradePrice`, `renderShop`, `buyUpgrade`, `buyCoatUpgrade` |
-| Safehouse | 1572-1626 | — | `openSafehouse`, `shStash`, `shRetrieve` |
-| Amount input (bank, borrow, repay) | 1627-1699 | 1539-1611 | `inputBlocked`, `openInput`, `confirmInput`, `payDebt`, `payAllLoan`, `withdrawAll` |
-| Persistence and save validation | 1700-1763 | 1612-1675 | `saveGame`, `esc`, `cleanSettings`, `cleanSave`, `loadSavedGame`; keys `dopewars_game` / `_settings` / `_scores` (`candywars_*`) |
-| High scores | 1764-1800 | 1676-1712 | `loadScores`, `saveScore`, `renderHighScores` |
-| Game over | 1801-1836 | 1713-1748 | `titleTiers`, `endGame` |
-| Log, render | 1837-2015 | 1749-1914 | `addLog` (`'bad'` also toasts), `renderAll`, `syncTopSections`, `renderMarket`, `renderStash`, `renderCities` |
-| Trays, keyboard, start-up | 2016-2054 | 1915-1953 | `closeTray`, `toggleTray`, keydown handler, start block |
+| CSS | 10-394 | 10-395 | theme vars at top of `<style>` |
+| Header, main layout (travel, market, stats, stash, log) | 395-479 | 396-479 | `#cityDisplay`, `#headerSub`, `#log` |
+| Event / coat (bag) / fire-sale modals | 480-512 | 480-512 | `#eventOverlay`, `#coatOverlay`, `#fireSaleOverlay` |
+| Safehouse modal | 513-522 | — | `#safehouseOverlay` |
+| Settings / help / high-score modals | 523-661 | 513-647 | `#settingsOverlay`, `#helpOverlay`, `#helpTiers`, `#highScoresOverlay` |
+| Amount input dialog, game-over screen, toast | 662-693 | 648-679 | `#inputOverlay`, `#gameOver`, `#toast` |
+| Data: themes (cities, items, prices, upgrade names, headlines, copy) | 694-902 | 680-889 | `DRUGS`, `THEMES` |
+| Data: random events | 903-914 | 890-901 | `EVENTS` |
+| State, modal open/close, settings, presets, theme switch | 915-1049 | 902-1032 | `G`, `SETTINGS`, `SETTING_KEYS`, `PRESETS` (1001/984), `applyPreset`, `themeOf`, `applyTheme`, `readSettings`, `startFromSettings` |
+| Helpers | 1050-1073 | 1033-1056 | `rnd`, `fmt`, `gameInProgress`, `carried`, `citySpecialty` |
+| New game / state shape | 1074-1111 | 1057-1094 | `newGame` (the `G` object fields) |
+| Market generation | 1112-1144 | 1095-1125 | `generateMarket` |
+| Random events, END GAME confirm | 1145-1270 | 1126-1250 | `maybeEvent`, `applyEvent`, `showEvent`, `confirmEndGame`, `dismissEvent` |
+| Buy / sell / supplier | 1271-1358 | 1251-1338 | `calcMaxQty`, `addStock`, `executeBuy`, `readQty`, `buyDrug`, `buyMax`, `supplierBuy`, `sellDrug` |
+| Late-game events (after day 15) | 1359-1437 | 1339-1413 | `maybeLateEvent`, `leBurnedContact`, `leFireSale`, `leMarketCornered`, `leTipOff` |
+| Headlines | 1438-1463 | 1414-1439 | `applyHeadline` (headlines carry an `item:` tag) |
+| Travel (day tick, interest, events) | 1464-1523 | 1440-1491 | `travel`, `CAR_FREE_TRIPS`, `DAILY_BORROW_LIMIT` |
+| Coat / bag offer | 1524-1565 | 1492-1533 | `COAT_OFFERS`, `maybeCoatOffer`, `acceptCoatOffer` |
+| Upgrades shop | 1566-1633 | 1534-1600 | `UPGRADES`, `coatUpgradePrice`, `renderShop`, `buyUpgrade`, `buyCoatUpgrade` |
+| Safehouse | 1634-1688 | — | `openSafehouse`, `shStash`, `shRetrieve` |
+| Amount input (bank, borrow, repay) | 1689-1765 | 1601-1677 | `inputBlocked`, `openInput`, `confirmInput`, `payDebt`, `payAllLoan`, `withdrawAll` |
+| Persistence and save validation | 1766-1838 | 1678-1750 | `saveGame`, `esc`, `cleanSettings`, `cleanSave`, `loadSavedGame`; keys `dopewars_game` / `_settings` / `_scores` (`candywars_*`) |
+| High scores | 1839-1897 | 1751-1809 | `loadScores`, `saveScore`, `renderHighScores` |
+| Game over | 1898-1950 | 1810-1862 | `titleTiers`, `endGame` |
+| Log, render | 1951-2130 | 1863-2029 | `addLog` (`'bad'` also toasts), `renderAll`, `syncTopSections`, `renderMarket`, `renderStash`, `renderCities` |
+| Trays, keyboard, start-up | 2131-2169 | 2030-2068 | `closeTray`, `toggleTray`, keydown handler, start block |
 
 ## Conventions
 
