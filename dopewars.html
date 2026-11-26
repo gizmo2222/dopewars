@@ -622,7 +622,7 @@
       <div style="margin-bottom:12px">Enter a quantity and hit <strong>BUY</strong>, or hit <strong>MAX</strong> to buy as much as your cash and coat space allow. To sell, use the quantity field in Your Stash and hit <strong>SELL</strong>. Your average cost and profit/loss % are shown for each drug you're holding.</div>
 
       <div class="help-h">DEBT &amp; THE BANK</div>
-      <div style="margin-bottom:12px">You start with a loan shark debt that compounds daily. Pay it off fast — at <span id="helpRate">10%/day</span> it snowballs quickly. The bank keeps your cash safe from muggers and events. Click <strong>Cash</strong> or <strong>Debt</strong> in the Finances panel to deposit, withdraw, borrow, or pay. From day 3 you can borrow more, up to $10,000 a day; it adds to your debt and earns interest. The small line under Debt shows what you will owe on the last day if you never pay it down.</div>
+      <div style="margin-bottom:12px">You start with a loan shark debt that compounds daily. Pay it off fast — at <span id="helpRate">10%/day</span> it snowballs quickly. The bank keeps your cash safe from muggers and events. Carrying a lot of cash is risky: a mugger takes at least a fifth of it, and while you owe money the shark's "reminder" is 10–25% of your debt or of the cash on you, whichever is larger. Click <strong>Cash</strong> or <strong>Debt</strong> in the Finances panel to deposit, withdraw, borrow, or pay. From day 3 you can borrow more, up to $10,000 a day; it adds to your debt and earns interest. The small line under Debt shows what you will owe on the last day if you never pay it down.</div>
 
       <div class="help-h">UPGRADES</div>
       <div style="margin-bottom:4px">Buy these from the <strong>Black Market</strong> panel when you can afford them:</div>
@@ -1151,6 +1151,7 @@
     showEvent(ev.title, applyEvent(ev.type) || ev.msg);
   }
 
+  const MUG_CASH_SHARE = 0.2; // muggers take at least this share of the cash carried
   function applyEvent(type) {
     const say = (m, c) => { addLog(m, c); return m; };
     if (type === 'bust') {
@@ -1185,7 +1186,8 @@
       if (G.hasGun && Math.random() < 0.6) {
         return say('Mugger tried you — you flashed the piece and they ran.', 'good');
       }
-      const take = Math.min(G.cash, rnd(300, 1500));
+      // Taipan style: a flat sum, or a share of the cash carried if that is more (the bank is safe).
+      const take = Math.min(G.cash, Math.max(rnd(300, 1500), Math.round(G.cash * MUG_CASH_SHARE)));
       G.cash -= take;
       G.stats.muggings++; G.stats.mugged += take;
       return say(`Mugged for ${fmt(take)}!`, 'bad');
@@ -1208,10 +1210,12 @@
         return say("Loan shark's boys came by — nothing to collect.", 'warn');
       }
       const pct  = rnd(10, 25);
-      const take = Math.min(G.cash, Math.max(200, Math.round(G.debt * pct / 100)));
+      // a share of the debt, or of the cash carried if that is more
+      const onCash = G.cash > G.debt;
+      const take = Math.min(G.cash, Math.max(200, Math.round((onCash ? G.cash : G.debt) * pct / 100)));
       G.cash -= take;
       G.stats.sharked += take;
-      addLog(`Loan shark took ${fmt(take)} (${pct}% of your debt) as a reminder.`, 'bad');
+      addLog(`Loan shark took ${fmt(take)} (${pct}% of ${onCash ? 'the cash you carry' : 'your debt'}) as a reminder.`, 'bad');
     } else if (type === 'bribe') {
       if (G.cash < 200) {
         applyEvent('bust');

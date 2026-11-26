@@ -105,6 +105,7 @@ function traderAct(g, o) {
       const p = G.prices[n]; if (!p || G.supplierBoughtDrug === n) return;
       if (last || p >= (G.avgCost[n] || 0) * o.sellAt) BOT.sell(n, G.stash[n]);
     });
+    if (o.bank && G.bank > 0) BOT.input('withdraw', G.bank);  // bank between trips, trade with all of it
     if (last) { if (G.debt > 0) payAllLoan(); return; }
     // debt
     // clear the debt in one go once trading capital would survive it (paying early starves the stash)
@@ -150,6 +151,8 @@ const STRATEGIES = {
   },
   greedy:     { ...base('greedy'),     act: g => traderAct(g, { sellAt: 1.15, buyBelow: 0.3, payDebt: true, payAt: 2 }), pick: pickSmart },
   trader:     { ...base('trader'),     act: g => traderAct(g, { sellAt: 1.15, buyBelow: 0.3, payDebt: true, payAt: 2, upgrades: true }), pick: pickSmart,
+                fire: g => g.run('G.pendingFireSale && fireSaleMax(G.pendingFireSale) > 0'), coat: g => g.run('pendingCoatOffer && G.cash >= pendingCoatOffer.price * 2') },
+  banker:     { ...base('banker'),     act: g => traderAct(g, { sellAt: 1.15, buyBelow: 0.3, payDebt: true, payAt: 2, upgrades: true, bank: true }), pick: pickSmart,
                 fire: g => g.run('G.pendingFireSale && fireSaleMax(G.pendingFireSale) > 0'), coat: g => g.run('pendingCoatOffer && G.cash >= pendingCoatOffer.price * 2') },
   leverage:   { ...base('leverage'),   act: g => traderAct(g, { sellAt: 1.15, buyBelow: 0.3, payDebt: false, payAt: 2, upgrades: true, borrow: true }), pick: pickSmart,
                 fire: g => g.run('G.pendingFireSale && fireSaleMax(G.pendingFireSale) > 0'), coat: g => g.run('pendingCoatOffer && G.cash >= pendingCoatOffer.price * 2') },

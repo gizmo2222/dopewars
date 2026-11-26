@@ -715,7 +715,7 @@ for (const name of GAMES) {
     g.run('G.stash = { [__n]: 10 }; G.heatDay = false; G.hasGun = false; applyEvent("bust")');
     assert.equal(g.run('G.stats.busts'), 1);
     assert.equal(g.run('G.stats.bustUnits'), 5);
-    g.run('G.cash = 5000');
+    g.run('G.cash = 1000');
     g.rig([0]);
     g.run('applyEvent("mug")');
     assert.equal(g.run('G.stats.muggings'), 1);

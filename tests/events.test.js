@@ -14,7 +14,7 @@ const TXT = {
     mug: n => `Mugged for ${n}!`, mugBlocked: 'Mugger tried you — you flashed the piece and they ran.',
     find: (q, d) => `Found ${q}x ${d} in an alley!`, noRoom: 'You spot a stash but have no room to carry any of it.',
     sharkNone: "Loan shark's boys came by — nothing to collect.",
-    shark: (t, p) => `Loan shark took ${t} (${p}% of your debt) as a reminder.`,
+    shark: (t, p, cash) => `Loan shark took ${t} (${p}% of ${cash ? 'the cash you carry' : 'your debt'}) as a reminder.`,
     bribeFail: `Couldn't afford the bribe — cop busted you instead.`, bribeOk: 'Paid a cop $200 to look away.',
     tip: (d, p) => `Snitch tip: ${d} is going for ${p} here — that's a steal.`, tipNone: 'Snitch had nothing useful to say.',
     burnedTitle: 'CONTACT BURNED', burnedLog: 'Contact burned — supplier unavailable for 3 days.',
@@ -31,7 +31,7 @@ const TXT = {
     mug: n => `Bully took ${n} from you!`, mugBlocked: 'A bully tried to steal from you — you stood your ground and they backed off!',
     find: (q, d) => `Found ${q}x ${d} hidden behind the bleachers!`, noRoom: 'You spot a stash but have no room to carry any of it.',
     sharkNone: 'Parents checked in — you owe them nothing. Nice!',
-    shark: (t, p) => `Parents collected ${t} (${p}% of what you owe) as a reminder to pay them back.`,
+    shark: (t, p, cash) => `Parents collected ${t} (${p}% of ${cash ? 'the cash you carry' : 'what you owe'}) as a reminder to pay them back.`,
     bribeFail: `No candy bar to share — the hall monitor checked your bag!`, bribeOk: 'Gave the hall monitor a candy bar ($200) to look away.',
     tip: (d, p) => `Playground tip: ${d} is going for ${p} here — that's a steal!`, tipNone: 'Your friend had nothing useful to share.',
     burnedTitle: 'CLUB CARD DECLINED', burnedLog: 'Club card declined — no bulk deals for 3 days.',
@@ -229,16 +229,36 @@ for (const name of GAMES) {
 
   /* ───────── mug ───────── */
   test(`${name}: mug takes a random 300..1500 from cash`, () => {
-    const g = fresh(name, { cash: 5000 });
+    const g = fresh(name, { cash: 2000 });
     g.rig([0]);
     g.run("applyEvent('mug')");
-    assert.equal(g.run('G.cash'), 4700);
+    assert.equal(g.run('G.cash'), 1600); // a fifth of 2000 beats the 300 roll
+    g.run('G.cash = 1400');
+    g.rig([0]);
+    g.run("applyEvent('mug')");
+    assert.equal(g.run('G.cash'), 1100);
     assert.equal(g.top(), T.mug('$300'));
+    g.run('G.cash = 5000');
     g.rig([0.9999]);
     g.run("applyEvent('mug')");
-    assert.equal(g.run('G.cash'), 3200);
+    assert.equal(g.run('G.cash'), 3500);
     assert.equal(g.top(), T.mug('$1,500'));
     assert.equal(g.topClass(), 'log-entry bad');
+  });
+
+  test(`${name}: mug takes a fifth of the cash carried when that beats the flat roll, never the bank`, () => {
+    const g = fresh(name, { cash: 50000, bank: 90000 });
+    g.rig([0.9999]);
+    g.run("applyEvent('mug')");
+    assert.equal(g.run('G.cash'), 40000);
+    assert.equal(g.run('G.bank'), 90000);
+    assert.equal(g.top(), T.mug('$10,000'));
+    assert.equal(g.run('G.stats.mugged'), 10000);
+    // 7,600 cash: a fifth is 1,520, just over the top roll
+    g.run('G.cash = 7600');
+    g.rig([0.9999]);
+    g.run("applyEvent('mug')");
+    assert.equal(g.run('G.cash'), 6080);
   });
 
   test(`${name}: mug cannot take more cash than the player has`, () => {
@@ -257,14 +277,15 @@ for (const name of GAMES) {
     assert.equal(g.top(), T.mugBlocked);
     assert.equal(g.topClass(), 'log-entry good');
     // A roll of 0.6 is not below the threshold, so the mugging goes ahead.
+    g.run('G.cash = 1000');
     g.rig([0.6, 0]);
     g.run("applyEvent('mug')");
-    assert.equal(g.run('G.cash'), 1700);
+    assert.equal(g.run('G.cash'), 700);
     // And without a gun the block roll is never made.
-    const n = fresh(name, { cash: 2000 });
+    const n = fresh(name, { cash: 1000 });
     n.rig([0]);
     n.run("applyEvent('mug')");
-    assert.equal(n.run('G.cash'), 1700);
+    assert.equal(n.run('G.cash'), 700);
   });
 
   /* ───────── find ───────── */
@@ -330,11 +351,22 @@ for (const name of GAMES) {
     assert.equal(g.run('G.cash'), 2500);
     assert.equal(g.top(), T.shark('$2,500', 25));
 
-    g = fresh(name, { cash: 5000, debt: 1000 });
+    g = fresh(name, { cash: 1000, debt: 1000 });
     g.rig([rv(10, 25, 10)]);
     g.run("applyEvent('shark')");
-    assert.equal(g.run('G.cash'), 4800);
+    assert.equal(g.run('G.cash'), 800);
     assert.equal(g.top(), T.shark('$200', 10));
+  });
+
+  test(`${name}: shark takes its percent of the cash carried when that is more than the debt`, () => {
+    const g = fresh(name, { cash: 40000, debt: 1000, bank: 50000 });
+    g.rig([rv(10, 25, 20)]);
+    g.run("applyEvent('shark')");
+    assert.equal(g.run('G.cash'), 32000);
+    assert.equal(g.run('G.bank'), 50000);
+    assert.equal(g.run('G.debt'), 1000);
+    assert.equal(g.top(), T.shark('$8,000', 20, true));
+    assert.equal(g.run('G.stats.sharked'), 8000);
   });
 
   test(`${name}: shark cannot take more cash than the player has`, () => {
