@@ -127,6 +127,7 @@
     .drug-name { font-size: 18px; font-weight: bold; color: var(--text); }
     .drug-alias { color: var(--muted); font-size: 15px; }
     .drug-avail { font-size: 15px; color: var(--muted); }
+    .drug-why { grid-column: 1 / -1; margin-top: -4px; font-size: 12px; color: var(--accent2); }
     .drug-seen { grid-column: 1 / -1; margin-top: -4px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pb-item { margin-bottom: 12px; }
     .pb-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 3px 0; border-bottom: 1px solid var(--border); }
@@ -667,6 +668,7 @@
 
       <div class="help-h">PRICE NOTES</div>
       <div style="margin-bottom:12px">Every price you see gets remembered. Own the <strong id="helpBurner">Walkie-Talkie</strong> and each row shows the best price you have seen for that treat at another spot and how long ago; <strong>PRICE NOTES</strong> by Today's Prices lists every price you remember, cheapest and dearest marked.</div>
+      <div style="margin-bottom:12px">When something moved a price today, a <strong>Why</strong> line under the treat says what: its home spot (cheaper there), a craze, a news headline, a buying frenzy or a price crash. No Why line means ordinary ups and downs.</div>
 
       <div class="help-h">LOCATION SPECIALTIES</div>
       <div style="margin-bottom:12px">Each location has a specialty item (shown as ★) that's always available, priced ~20% cheaper, and stocked in larger quantities.</div>
@@ -1248,10 +1250,21 @@
   }
 
   /* ─── MARKET GENERATION ─── */
+  /* Why a price is what it is today (Candy Wars only): set by the market roll, events and headlines,
+     shown as a line under the market row. Not saved: a resumed game shows none until the next trip. */
+  let priceWhy = {};
+  const WHY_TEXT = {
+    home:   'Why: made at this spot, so it is cheaper here.',
+    spike:  'Why: a craze! Everyone wants it today.',
+    news:   'Why: it was in the news today, so the price went up.',
+    frenzy: 'Why: a buying frenzy pushed every price up.',
+    crash:  'Why: a price crash. Good day to stock up!',
+  };
   function generateMarket() {
     G.prevPrices = { ...G.prices };
     G.prices = {};
     G.market = {};
+    priceWhy = {};
     const cityData   = CITIES.find(c => c.name === G.city);
     const specialty  = cityData ? cityData.specialty : null;
     if (G.corneredDrug && G.day > G.corneredUntil) { G.corneredDrug = null; G.corneredUntil = 0; }
@@ -1267,9 +1280,10 @@
       let price;
       if (d.spike && rand() < 0.05) {
         price = rnd(Math.round(d.base * 2), Math.round(d.base * 3.5));
+        priceWhy[d.name] = 'spike';
       } else {
         price = Math.round(d.base * (0.5 + rand() * d.variance * 2));
-        if (isSpecialty) price = Math.round(price * 0.8);
+        if (isSpecialty) { price = Math.round(price * 0.8); priceWhy[d.name] = 'home'; }
       }
       G.prices[d.name] = price;
       G.market[d.name] = isSpecialty
@@ -1359,6 +1373,7 @@
     } else if (type === 'surge') {
       Object.keys(G.prices).forEach(k => {
         G.prices[k] = Math.round(G.prices[k] * (1.5 + rand()));
+        priceWhy[k] = 'frenzy';
       });
       addLog('Buying frenzy! Prices jumped everywhere!', 'bad');
     } else if (type === 'drought') {
@@ -1391,6 +1406,7 @@
     } else if (type === 'cheap') {
       Object.keys(G.prices).forEach(k => {
         G.prices[k] = Math.round(G.prices[k] * 0.35);
+        priceWhy[k] = 'crash';
       });
       addLog('Price crash — stock up now!', 'good');
     } else if (type === 'shark') {
@@ -1676,6 +1692,7 @@
     if (hl.type === 'surge' && drugs.length && (!hl.item || named)) {
       const d = named || drugs[rnd(0, drugs.length - 1)];
       G.prices[d] = Math.round(G.prices[d] * (1.3 + rand() * 0.4));
+      priceWhy[d] = 'news';
       addLog(`📰 ${hl.text} — ${d} prices are up.`, 'headline');
     } else if (hl.type === 'drought' && drugs.length && (!hl.item || (named && named !== citySpecialty()))) {
       const citySpec = citySpecialty();
@@ -2367,6 +2384,7 @@
         : '';
 
       const best = G.hasBurner ? bestSeen(d.name) : null;
+      const whyHTML = WHY_TEXT[priceWhy[d.name]] ? `<div class="drug-why">${WHY_TEXT[priceWhy[d.name]]}</div>` : '';
       const seenHTML = best ? `<div class="drug-seen">best seen: ${fmt(best.p)} in ${esc(best.city)}, ${seenAge(best.d)}</div>` : '';
       const row = document.createElement('div');
       row.className = 'drug-row';
@@ -2381,7 +2399,7 @@
           <button class="qty-btn" aria-label="Buy ${d.name}" onclick="buyDrug('${d.name}')" ${disabledAttr}>BUY</button>
           <button class="qty-btn" aria-label="Buy max ${d.name}" onclick="buyMax('${d.name}')" style="border-color:#3a5a2a;color:var(--green)" title="Buy as much as possible" ${disabledAttr}>MAX</button>
           ${connectBtn}
-        </div>${seenHTML}`;
+        </div>${whyHTML}${seenHTML}`;
       ml.appendChild(row);
     });
     if (!ml.children.length) {

@@ -50,6 +50,8 @@ Stored goods free up coat (bag) space, and taking them back keeps what you paid 
 
 **Price memory.** The game remembers the last price you saw for every item in every location, and the day you saw it. With the Info upgrade each market row shows the best price you have seen for that item elsewhere (`best seen: $X in City, N days ago`), and PRICE BOOK (Candy Wars: PRICE NOTES) by the market title lists every remembered price, cheapest and dearest marked. Memory builds from day 1, so buying the upgrade later shows what you have already seen.
 
+**Why prices moved (Candy Wars).** When something moved a price today, a `Why:` line under the market row says what: the treat's home spot (cheaper there), a craze (price spike), a news headline, a buying frenzy or a price crash. No line means ordinary ups and downs. Dope Wars keeps its prices unexplained.
+
 ### Location Specialties
 
 Each location has a specialty item (shown as ★) that is always available, priced ~20% cheaper, and stocked in larger quantities.

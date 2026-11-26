@@ -789,3 +789,55 @@ for (const name of GAMES) {
     assert.deepEqual(Object.keys(g.run('G.seen')), [here], 'only the market shown on load is remembered');
   });
 }
+
+// B14: Candy Wars shows why a price moved today under the market row.
+{
+  const name = 'candywars';
+  const whyOf = (g, item) => {
+    const row = g.el('marketList').children.find(r => r.querySelector('.drug-name').textContent.startsWith(item));
+    const why = row && row.querySelector('.drug-why');
+    return why ? why.textContent : null;
+  };
+
+  test(`${name}: the home spot item says it is cheaper here, ordinary rows say nothing`, () => {
+    const { g, drugs, specialty } = setup(name);
+    rigMarket(g, drugs, specialty);
+    g.run('generateMarket(); renderMarket()');
+    assert.match(whyOf(g, specialty), /made at this spot/);
+    const other = drugs.find(d => d.name !== specialty && !d.spike);
+    assert.equal(whyOf(g, other.name), null);
+  });
+
+  test(`${name}: a price spike says it is a craze`, () => {
+    const { g, drugs, specialty } = setup(name);
+    const spiky = drugs.find(d => d.spike && d.name !== specialty);
+    rigMarket(g, drugs, specialty, { [spiky.name]: { spike: 0.01 } });
+    g.run('generateMarket(); renderMarket()');
+    assert.match(whyOf(g, spiky.name), /craze/);
+  });
+
+  test(`${name}: a buying frenzy and a price crash tag every item, and a new market clears them`, () => {
+    const { g, drugs, specialty } = setup(name);
+    rigMarket(g, drugs, specialty);
+    g.run('generateMarket()');
+    g.run("applyEvent('surge'); renderMarket()");
+    for (const item of g.run('Object.keys(G.prices)')) assert.match(whyOf(g, item), /frenzy/);
+    g.run("applyEvent('cheap'); renderMarket()");
+    for (const item of g.run('Object.keys(G.prices)')) assert.match(whyOf(g, item), /crash/);
+    rigMarket(g, drugs, specialty);
+    g.run('generateMarket(); renderMarket()');
+    assert.ok(!g.run('Object.values(priceWhy).includes("crash")'));
+  });
+
+  test(`${name}: a news headline that raises an item's price says so`, () => {
+    const { g, drugs, specialty } = setup(name);
+    rigMarket(g, drugs, specialty);
+    g.run('generateMarket()');
+    const idx = g.run("HEADLINES.findIndex(h => h.type === 'surge' && h.item && G.prices[h.item])");
+    assert.ok(idx >= 0, 'a surge headline for an item on sale');
+    const item = g.run(`HEADLINES[${idx}].item`);
+    g.run(`HEADLINES.splice(0, HEADLINES.length, HEADLINES[${idx}])`);
+    g.run('applyHeadline(); renderMarket()');
+    assert.match(whyOf(g, item), /in the news/);
+  });
+}
