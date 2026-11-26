@@ -387,6 +387,8 @@
       .setting-row { margin-bottom: 10px; }
       #set-theme { flex-wrap: wrap; }
       #set-theme .sopt { flex: 1 1 calc(50% - 3px); }
+      #set-days { flex-wrap: wrap; }
+      #set-days .sopt { flex: 1 1 calc(33% - 4px); }
     }
     @media (max-width: 720px), (pointer: coarse) {
       .qty-in, .qty-btn { min-height: 36px; }
@@ -551,6 +553,8 @@
     <div class="setting-row">
       <label class="setting-label">Game Length</label>
       <div class="setting-opts" role="group" aria-label="Game Length" id="set-days">
+        <button class="sopt" data-val="10">10 days<br><span>Sprint</span></button>
+        <button class="sopt" data-val="15">15 days<br><span>Quick</span></button>
         <button class="sopt active" data-val="30">30 days<br><span>Standard</span></button>
         <button class="sopt" data-val="60">60 days<br><span>Extended</span></button>
         <button class="sopt" data-val="90">90 days<br><span>Marathon</span></button>
@@ -617,7 +621,7 @@
     <div style="font-size:13px;line-height:1.9;color:var(--text)">
 
       <div class="help-h">THE GOAL</div>
-      <div style="margin-bottom:12px">You have 30 days (default) to make as much money as possible. Buy drugs cheap, sell them high, and pay off your debt before time runs out. Your final score is <strong>cash + bank &minus; debt</strong>.</div>
+      <div style="margin-bottom:12px">You have 30 days (default; 10, 15, 60 and 90 in Settings) to make as much money as possible. Buy drugs cheap, sell them high, and pay off your debt before time runs out. Your final score is <strong>cash + bank &minus; debt</strong>.</div>
 
       <div class="help-h">TRAVEL</div>
       <div style="margin-bottom:12px">Each trip to a new location uses up one day and generates a fresh market. Prices vary wildly by location — shop around. Traveling also applies daily interest to your debt.</div>
@@ -640,7 +644,7 @@
 
       <div class="help-h">RANDOM EVENTS</div>
       <div style="margin-bottom:4px">Every time you travel there's a chance something happens — a police raid, a price surge, a drought, a mugger, a found stash, or a tip from a snitch. Some events can be mitigated with upgrades.</div>
-      <div style="margin-bottom:12px">The loan shark won't visit before day 6. After day 15 visits escalate. After day 15, late-game events can also occur: a <strong>Fire Sale</strong> (cheap bulk buy), a <strong>Market Cornered</strong> (rival blocks a drug for 2–3 days), a <strong>Tip-Off</strong> (warning about a police sweep), or a <strong>Contact Burned</strong> (supplier unavailable 3 days).</div>
+      <div style="margin-bottom:12px">The loan shark won't visit before day 6. After day 15 visits escalate (in a 10- or 15-day game, after halfway: day 5 or 7). From then on, late-game events can also occur: a <strong>Fire Sale</strong> (cheap bulk buy), a <strong>Market Cornered</strong> (rival blocks a drug for 2–3 days), a <strong>Tip-Off</strong> (warning about a police sweep), or a <strong>Contact Burned</strong> (supplier unavailable 3 days).</div>
 
       <div class="help-h">COAT OFFERS</div>
       <div style="margin-bottom:4px">Occasionally after traveling you'll be offered extra carry capacity for a price. More space means bigger buys.</div>
@@ -1122,6 +1126,8 @@
   // Run totals for the game-over report card (B2), saved with the game and checked by cleanSave.
   const freshStats = () => ({ profit: {}, interest: 0, busts: 0, bustUnits: 0, muggings: 0, mugged: 0, sharked: 0, best: null });
   // Debt on the last day if it is not paid down: interest compounds once per trip, rounded like travel().
+  // Late game (escalating shark, late-game events) starts after day 15, or halfway through a shorter game (B7).
+  const lateDay = () => Math.min(15, Math.floor(G.maxDays / 2));
   const tripsLeft = () => Math.max(0, G.maxDays - G.day);
   function projectDebt(debt) {
     for (let i = tripsLeft(); i > 0; i--) debt = Math.round(debt * SETTINGS.interest);
@@ -1572,15 +1578,15 @@
       G.tippedCity = null; G.tippedExpiry = 0; // expired unused
     }
     maybeEvent();
-    // escalating shark visits after day 15
-    if (G.debt > 0 && G.day > 15) {
-      const extraChance = Math.min((G.day - 15) * 0.02, 0.30);
+    // escalating shark visits after lateDay()
+    if (G.debt > 0 && G.day > lateDay()) {
+      const extraChance = Math.min((G.day - lateDay()) * 0.02, 0.30);
       if (rand() < extraChance) {
         const sharkEv = EVENTS.find(e => e.type === 'shark');
         showEvent(sharkEv.title, applyEvent('shark') || sharkEv.msg);
       }
     }
-    if (!freeTrip && G.day > 15) maybeLateEvent();
+    if (!freeTrip && G.day > lateDay()) maybeLateEvent();
     // 3-day warning
     if (!G.shown3DayWarning && G.day >= G.maxDays - 3) {   // the counter reads "3 days left"
       G.shown3DayWarning = true;

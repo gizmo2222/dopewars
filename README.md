@@ -17,7 +17,7 @@ Both run entirely in the browser — no server, no install, no dependencies. Pro
 
 ## How to Play
 
-You start with some cash, a debt, and 30 days to make your fortune. Your final score is **cash + bank − debt**.
+You start with some cash, a debt, and 30 days (10, 15, 60 or 90 in Settings) to make your fortune. Your final score is **cash + bank − debt**.
 
 ### The Basics
 
@@ -56,9 +56,10 @@ Each location has a specialty item (shown as ★) that is always available, pric
 
 Every time you travel there's a chance something happens — inspections, price surges, shortages, theft, found stashes, debt collector visits, and tips. The Protection upgrade mitigates inspections and theft. Paying off your debt stops collector visits.
 
-Debt collector visits are blocked before day 6. After day 15 they become increasingly frequent.
+Debt collector visits are blocked before day 6. After day 15 they become increasingly frequent. In a 10- or
+15-day game the late game starts halfway instead: after day 5 or day 7.
 
-After day 15, late-game events can also occur:
+In the late game, late-game events can also occur:
 
 | Event | Effect |
 |---|---|
@@ -124,7 +125,8 @@ new game. Same seed, same settings and the same moves give the same game. A seed
 | **Event Chance** | 20% | 38% | 50% |
 | **Carry Capacity** | 200 | 100 | 50 |
 
-Presets are available in Settings. Individual settings can be customised after selecting a preset.
+Presets are available in Settings. Game Length also offers 10 days (Sprint) and 15 days (Quick); a short game
+scores as Custom. Individual settings can be customised after selecting a preset.
 
 ---
 

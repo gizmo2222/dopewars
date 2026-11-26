@@ -70,6 +70,17 @@ for (const name of GAMES) {
     assert.match(g.el('headerSub').textContent, /15%\/DAY INTEREST/);
   });
 
+  test(`${name}: Game Length offers 10, 15, 30, 60 and 90 days, and a 10-day pick starts a 10-day game`, () => {
+    const g = loadGame(name, { seed: 3 });
+    const vals = [...g.document.querySelectorAll('#set-days .sopt')].map(b => +b.dataset.val);
+    assert.deepEqual(vals, [10, 15, 30, 60, 90]);
+    g.document.querySelectorAll('#set-days .sopt')[0].click();
+    g.run('startFromSettings()');
+    assert.equal(g.run('G.maxDays'), 10);
+    assert.equal(g.run('currentDiff()'), 'custom');
+    assert.match(g.el('headerSub').textContent, /^10 DAYS/);
+  });
+
   test(`${name}: easy preset starts a 60-day game with no debt`, () => {
     const g = loadGame(name, { seed: 3 });
     g.call('applyPreset', 'easy');
@@ -88,7 +99,7 @@ for (const name of GAMES) {
     theme.click();
     assert.equal(g.document.querySelectorAll('#set-difficulty .sopt.active').length, 1, 'theme click keeps preset');
     assert.ok(theme.classList.contains('active'));
-    const days = g.document.querySelectorAll('#set-days .sopt')[2];
+    const days = g.document.querySelectorAll('#set-days .sopt')[4]; // 90 days
     days.click();
     assert.equal(g.document.querySelectorAll('#set-difficulty .sopt.active').length, 0, 'manual click clears preset');
     assert.ok(days.classList.contains('active'));
