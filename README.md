@@ -9,7 +9,7 @@ Two browser-based trading games — same mechanics, different themes.
 | **Debt** | Loan shark | Allowance advance from parents |
 | **Busts** | Police raids | Principal inspections |
 | **Muggers** | Street criminals | Bullies |
-| **Upgrades** | Gun, Burner, Stolen Honda, Supplier Contact | Hall Pass, Walkie-Talkie, Skateboard, Club Card |
+| **Upgrades** | Gun, Burner, Stolen Honda, Supplier Contact, Safe House | Hall Pass, Walkie-Talkie, Skateboard, Club Card, Secret Treehouse |
 
 Both run entirely in the browser — no server, no install, no dependencies. Progress is saved automatically via `localStorage`.
 
@@ -36,7 +36,7 @@ Click the **Cash** or **Debt** labels in the Finances panel to deposit, withdraw
 
 ### Upgrades
 
-Upgrade names vary by theme, but every version has the same four:
+Upgrade names vary by theme, but every version has the same five:
 
 | Role | Cost | Benefit |
 |---|---|---|
@@ -44,6 +44,9 @@ Upgrade names vary by theme, but every version has the same four:
 | Info | $500 | Nearly full item selection every market visit |
 | Transport | $3,000 | 1 free trip/day — no day lost, no interest accrued |
 | Supplier | $2,000 | Once per day, buy any item at 25% off (up to half available supply) |
+| Storage (Safe House / Secret Treehouse) | $4,000 | Store goods off your body, where busts and muggers never reach them. Costs $200 a day in rent (upkeep), charged only on trips that use up a day, and each such trip has a 5% chance of a break-in that takes 25–50% of one stored item |
+
+Stored goods free up coat (bag) space, and taking them back keeps what you paid for them, so profit on a later sale is still measured against the original cost. Stored goods count for nothing at the end, the same as goods you carry: sell everything before the last day.
 
 ### Location Specialties
 

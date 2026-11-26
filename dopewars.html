@@ -468,7 +468,7 @@
     </div>
 
     <hr class="div">
-    <div class="panel-title">Your Stash</div>
+    <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Your Stash<button class="qty-btn" id="safehouseBtn" style="display:none;font-size:13px;padding:6px 10px;min-height:36px;letter-spacing:1px" aria-label="Open the safe house" onclick="openSafehouse()">🏚️ SAFE HOUSE</button></div>
     <div id="stashList" style="color:var(--muted)">Empty pockets.</div>
 
     <hr class="div">
@@ -518,7 +518,7 @@
 <div class="overlay hidden" id="safehouseOverlay">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="safehouseTitle" style="max-width:520px;text-align:left">
     <div id="safehouseTitle" class="modal-title" style="margin-bottom:12px">SAFE HOUSE</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Store product off your body. Safehouse never gets busted.</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Store product off your body. Busts and muggers never reach it, but break-ins happen. Rent is $200 a day.</div>
     <div id="safehouseList"></div>
     <button class="modal-ok" id="safehouseClose" style="margin-top:14px;width:100%" onclick="closeSafehouse()">CLOSE</button>
   </div>
@@ -631,6 +631,9 @@
       <div class="help-h">UPGRADES</div>
       <div style="margin-bottom:4px">Buy these from the <strong>Black Market</strong> panel when you can afford them:</div>
       <div style="margin-bottom:12px;padding-left:10px" id="helpUpgrades"></div>
+
+      <div class="help-h">SAFE HOUSE</div>
+      <div style="margin-bottom:12px">Buy the <strong>Safe House</strong> from the Black Market ($4,000), then tap <strong>SAFE HOUSE</strong> next to Your Stash, or STORE / TAKE on a stash row, to move product off your body from any city. Stored product is safe from busts and muggers and takes no coat space. Rent is $200 on every trip that uses up a day (not a free car trip), and on those trips there is a 5% chance of a break-in that takes 25–50% of one stored item. Product still in the safe house at the end counts for nothing, the same as an unsold stash.</div>
 
       <div class="help-h">CITY SPECIALTIES</div>
       <div style="margin-bottom:12px">Each city has a specialty drug (shown as ★ on the city button) that is always available, priced ~20% cheaper, and stocked in larger quantities than elsewhere.</div>
@@ -1147,7 +1150,7 @@
       cash: SETTINGS.cash, bank: 0, debt: SETTINGS.debt,
       city: CITIES[0].name, coat: SETTINGS.coat,
       stash: {}, safehouse: {}, prices: {}, prevPrices: {}, market: {},
-      avgCost: {},
+      avgCost: {}, safeCost: {},
       stats: freshStats(),
       borrowedToday: 0,
       carTripsToday: 0,
@@ -1163,7 +1166,7 @@
       corneredDrug: null, corneredUntil: 0,
       tippedCity: null,   tippedExpiry: 0,
       pendingFireSale: null,
-      hasGun: false, hasBurner: false, hasCar: false, hasSupplier: false,
+      hasGun: false, hasBurner: false, hasCar: false, hasSupplier: false, hasSafehouse: false,
     };
     document.getElementById('gameOver').classList.add('hidden');
     document.getElementById('eventOverlay').classList.add('hidden');
@@ -1316,7 +1319,7 @@
   }
   // END GAME button: warn once per stash size while goods are unsold, then end on the next click.
   function confirmEndGame() {
-    const n = carried();
+    const n = carried() + Object.values(G.safehouse).reduce((a, b) => a + b, 0);
     if (n > 0 && n !== endWarnedUnits) {
       endWarnedUnits = n;
       showEvent('UNSOLD STASH', `You're still holding ${n} unit${n !== 1 ? 's' : ''}. Anything left in your stash when the game ends counts for nothing. Sell first, or hit END GAME again to walk away.`);
@@ -1550,9 +1553,10 @@
       G.supplierUsedToday = false;
       G.heatDay = false;
       if (G.hasSafehouse) {
-        const paid = Math.min(200, G.cash);
+        const paid = Math.min(SAFEHOUSE_RENT, G.cash);
         G.cash -= paid;
         addLog(`Safe house rent: ${fmt(paid)} deducted.`, 'bad');
+        safehouseTheft();
       }
       addLog(`Traveled to ${city}. Day ${G.day}.`, 'warn');
     }
@@ -1635,6 +1639,7 @@
     { id:'burner',   icon:'📱', short:'Burner',  label:'Burner Phone',     price:500,  desc:'Better connect info — nearly full drug selection every market.' },
     { id:'car',      icon:'🚗', short:'Car',     label:'Stolen Honda',     price:3000, desc:'1 free trip per day — travel once without losing a day or accruing interest.' },
     { id:'supplier', icon:'📞', short:'Connect', label:'Supplier Contact', price:2000, desc:'Once per day, buy any drug at 25% off (up to half the available supply).' },
+    { id:'safehouse',icon:'🏚️', short:'Safe House', label:'Safe House',     price:4000, desc:'Store product off your body: busts and muggers never touch it. $200 rent a day, and break-ins happen.' },
   ];
 
   function coatUpgradePrice() { return 1500 * Math.pow(2, G.coatsBought || 0); }
@@ -1698,6 +1703,19 @@
   }
 
   /* ─── SAFEHOUSE ─── */
+  const SAFEHOUSE_RENT  = 200;   // a day, on day-advancing trips only
+  const SAFEHOUSE_THEFT = 0.05;  // chance per day-advancing trip, only while goods are stored
+  // Break-in: one random stored item loses 25-50% of its units (at least 1). Rolls only when
+  // something is stored, so games that never use the safe house keep their random sequence.
+  function safehouseTheft() {
+    const held = Object.keys(G.safehouse).filter(k => G.safehouse[k] > 0);
+    if (!held.length || rand() >= SAFEHOUSE_THEFT) return;
+    const name = held[rnd(0, held.length - 1)];
+    const lost = Math.min(G.safehouse[name], Math.max(1, Math.floor(G.safehouse[name] * rnd(25, 50) / 100)));
+    G.safehouse[name] -= lost;
+    if (!G.safehouse[name]) { delete G.safehouse[name]; delete G.safeCost[name]; }
+    addLog(`Someone broke into your safe house and took ${lost}x ${name}.`, 'bad');
+  }
   function openSafehouse() {
     if (!G.hasSafehouse) { addLog('No safe house yet — buy one from the shop.', 'bad'); return; }
     const overlay = document.getElementById('safehouseOverlay');
@@ -1719,7 +1737,7 @@
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px';
       row.innerHTML = `
-        <div style="flex:1 1 auto">${name}</div>
+        <div style="flex:1 1 auto">${esc(name)}</div>
         <div style="color:var(--muted);white-space:nowrap">on you: ${onBody}</div>
         <div style="color:var(--accent);white-space:nowrap">stored: ${stored}</div>
         <div style="display:flex;gap:6px;margin-left:auto">
@@ -1729,10 +1747,14 @@
       list.appendChild(row);
     });
   }
+  // Average cost of a pile after adding n units at cost c to m units at cost a (rounded, like addStock).
+  const blendCost = (a, m, c, n) => Math.round(((a || 0) * m + (c || 0) * n) / ((m + n) || 1));
   function shStash(name) {
     const qty = G.stash[name] || 0;
     if (!qty) return;
-    G.safehouse[name] = (G.safehouse[name] || 0) + qty;
+    const stored = G.safehouse[name] || 0;
+    G.safeCost[name] = blendCost(G.safeCost[name], stored, G.avgCost[name], qty);
+    G.safehouse[name] = stored + qty;
     delete G.stash[name]; delete G.avgCost[name];
     addLog(`Stashed ${qty}x ${name} at the safe house.`, 'good');
     renderSafehouseModal(); renderAll();
@@ -1744,9 +1766,11 @@
     const space = G.coat - carried();
     const take = Math.min(qty, space);
     if (!take) { addLog('No carry space.', 'bad'); return; }
-    G.stash[name] = (G.stash[name] || 0) + take;
+    const onBody = G.stash[name] || 0;
+    G.avgCost[name] = blendCost(G.avgCost[name], onBody, G.safeCost[name], take);
+    G.stash[name] = onBody + take;
     G.safehouse[name] -= take;
-    if (!G.safehouse[name]) delete G.safehouse[name];
+    if (!G.safehouse[name]) { delete G.safehouse[name]; delete G.safeCost[name]; }
     addLog(`Retrieved ${take}x ${name} from safe house.`, 'good');
     renderSafehouseModal(); renderAll();
   }
@@ -1864,12 +1888,13 @@
     if (s.rngState === undefined) s.rngState = s.seed;
     if (!isSeed(s.seed) || !isSeed(s.rngState)) return null;
     if (!places.has(s.city)) return null;
-    const maps = { stash: items, safehouse: items, prices: items, prevPrices: items, market: items, avgCost: items, lastVisit: places };
+    const maps = { stash: items, safehouse: items, prices: items, prevPrices: items, market: items, avgCost: items, safeCost: items, lastVisit: places };
     for (const k of Object.keys(maps)) {
       if (s[k] === undefined) { s[k] = {}; continue; } // older saves lack some of these
       if (!isObj(s[k])) return null;
       if (!Object.keys(s[k]).every(key => maps[k].has(key) && isNum(s[k][key]))) return null;
     }
+    if (![s.safehouse, s.safeCost].every(m => Object.values(m).every(v => v >= 0))) return null;
     const nameOrNone = (v, set) => v === null || v === undefined || set.has(v);
     if (!nameOrNone(s.supplierBoughtDrug, items) || !nameOrNone(s.corneredDrug, items) || !nameOrNone(s.tippedCity, places)) return null;
     if (s.stats === undefined) s.stats = freshStats(); // saves from before the report card
@@ -2047,6 +2072,7 @@
       G.hasGun      && badge('gun'),
       G.hasBurner   && badge('burner'),
       G.hasCar      && badge('car'),
+      G.hasSafehouse && badge('safehouse'),
       G.hasSupplier && badge('supplier', G.supplierBurnedUntil >= G.day ? ` (burned ${G.supplierBurnedUntil - G.day + 1}d)` : G.supplierUsedToday ? ' (used)' : ' (ready)'),
     ].filter(Boolean);
     document.getElementById('upgradeStatus').textContent = badges.length ? 'Owned: ' + badges.join(' · ') : '';
@@ -2117,6 +2143,7 @@
 
   function renderStash() {
     const sl   = document.getElementById('stashList');
+    document.getElementById('safehouseBtn').style.display = G.hasSafehouse ? '' : 'none';
     // merge on-body stash and safehouse keys
     const allKeys = new Set([
       ...Object.keys(G.stash).filter(k => G.stash[k] > 0),
@@ -2145,7 +2172,7 @@
         : '';
       const stored  = G.hasSafehouse ? (G.safehouse[name] || 0) : 0;
       const shBtns  = G.hasSafehouse
-        ? `<button class="qty-btn" style="font-size:11px;padding:2px 6px" onclick="shStashOne('${name}')" title="Store in safe house">STORE</button>
+        ? `<button class="qty-btn" style="font-size:11px;padding:2px 6px" onclick="shStashOne('${name}')" ${qty ? '' : 'disabled'} title="Store in safe house">STORE</button>
            <button class="qty-btn" style="font-size:11px;padding:2px 6px" onclick="shRetrieveOne('${name}')" ${stored ? '' : 'disabled'} title="Retrieve from safe house">TAKE${stored ? ' ('+stored+')' : ''}</button>`
         : '';
       const row = document.createElement('div');

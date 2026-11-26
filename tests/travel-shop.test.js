@@ -7,10 +7,10 @@ const { newGame, GAMES } = require('./harness');
 const noEvents = { events: 0 };
 const OFFERS = [[50, 400], [75, 600], [40, 300], [100, 900], [30, 150], [60, 500]];
 const UPG = {
-  dopewars:  { gun: ['9mm Pistol', 'hasGun'], burner: ['Burner Phone', 'hasBurner'], car: ['Stolen Honda', 'hasCar'], supplier: ['Supplier Contact', 'hasSupplier'] },
-  candywars: { gun: ['Hall Pass', 'hasGun'], burner: ['Walkie-Talkie', 'hasBurner'], car: ['Skateboard', 'hasCar'], supplier: ['Club Card', 'hasSupplier'] },
+  dopewars:  { gun: ['9mm Pistol', 'hasGun'], burner: ['Burner Phone', 'hasBurner'], car: ['Stolen Honda', 'hasCar'], supplier: ['Supplier Contact', 'hasSupplier'], safehouse: ['Safe House', 'hasSafehouse'] },
+  candywars: { gun: ['Hall Pass', 'hasGun'], burner: ['Walkie-Talkie', 'hasBurner'], car: ['Skateboard', 'hasCar'], supplier: ['Club Card', 'hasSupplier'], safehouse: ['Secret Treehouse', 'hasSafehouse'] },
 };
-const PRICES = { gun: 1500, burner: 500, car: 3000, supplier: 2000 };
+const PRICES = { gun: 1500, burner: 500, car: 3000, supplier: 2000, safehouse: 4000 };
 
 // A game with randomness out of the way: random events off, a constant high roll
 // (no coat offer, no late event, no extra shark visit).
@@ -531,32 +531,35 @@ for (const name of GAMES) {
   const rows = g => g.el('shopList').children;
   const btn = r => r.querySelector('button');
 
-  test(`${name}: the shop lists four upgrades and the coat upgrade with prices`, () => {
+  test(`${name}: the shop lists five upgrades and the coat upgrade with prices`, () => {
     const g = calm(name);
     g.run('G.cash = 0');
     g.call('renderShop');
     const r = rows(g);
-    assert.equal(r.length, 5);
-    ['$1,500', '$500', '$3,000', '$2,000', '$1,500'].forEach((p, i) => {
+    assert.equal(r.length, 6);
+    ['$1,500', '$500', '$3,000', '$2,000', '$4,000', '$1,500'].forEach((p, i) => {
       assert.ok(r[i].innerHTML.includes(`<div class="drug-price">${p}</div>`), r[i].innerHTML);
     });
-    ['gun', 'burner', 'car', 'supplier'].forEach((id, i) => {
+    ['gun', 'burner', 'car', 'supplier', 'safehouse'].forEach((id, i) => {
       assert.ok(r[i].innerHTML.includes(UPG[name][id][0]));
       assert.ok(r[i].innerHTML.includes(`buyUpgrade('${id}')`));
     });
-    assert.ok(r[4].innerHTML.includes('buyCoatUpgrade()'));
+    assert.ok(r[5].innerHTML.includes('buyCoatUpgrade()'));
     g.call('renderShop');
-    assert.equal(rows(g).length, 5, 'rendering again replaces the rows');
+    assert.equal(rows(g).length, 6, 'rendering again replaces the rows');
   });
 
   test(`${name}: shop buttons are disabled when unaffordable and enabled when affordable`, () => {
     const g = calm(name);
     g.run('G.cash = 1499');
     g.call('renderShop');
-    assert.deepEqual([0, 1, 2, 3, 4].map(i => btn(rows(g)[i]).disabled), [true, false, true, true, true]);
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map(i => btn(rows(g)[i]).disabled), [true, false, true, true, true, true]);
     g.run('G.cash = 3000');
     g.call('renderShop');
-    assert.deepEqual([0, 1, 2, 3, 4].map(i => btn(rows(g)[i]).disabled), [false, false, false, false, false]);
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map(i => btn(rows(g)[i]).disabled), [false, false, false, false, true, false]);
+    g.run('G.cash = 4000');
+    g.call('renderShop');
+    assert.equal(btn(rows(g)[4]).disabled, false);
     assert.equal(btn(rows(g)[0]).textContent, 'BUY');
   });
 
@@ -574,13 +577,13 @@ for (const name of GAMES) {
     const g = calm(name);
     g.run('G.cash = 3000; G.coatsBought = 1');
     g.call('renderShop');
-    const r = rows(g)[4];
+    const r = rows(g)[5];
     assert.ok(r.innerHTML.includes('$3,000'));
     assert.ok(r.innerHTML.includes(`Current: ${g.G.coat}.`), r.innerHTML);
     assert.equal(btn(r).disabled, false);
     g.run('G.cash = 2999');
     g.call('renderShop');
-    assert.equal(btn(rows(g)[4]).disabled, true);
+    assert.equal(btn(rows(g)[5]).disabled, true);
   });
 
   test(`${name}: buying an upgrade refreshes the shop`, () => {
