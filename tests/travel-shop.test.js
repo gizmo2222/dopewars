@@ -291,6 +291,33 @@ for (const name of GAMES) {
     assert.equal(mk(20, true), 0); // free trip
   });
 
+  test(`${name}: the late game starts after day 15, or halfway through a 10- or 15-day game`, () => {
+    const lateDay = max => calm(name, { days: max }).run('lateDay()');
+    assert.equal(lateDay(10), 5);
+    assert.equal(lateDay(15), 7);
+    assert.equal(lateDay(30), 15);
+    assert.equal(lateDay(90), 15);
+    const late = (max, day) => {
+      const g = calm(name, { days: max });
+      spied(g);
+      g.run(`var late = 0; maybeLateEvent = () => { late++; }; G.day = ${day}`);
+      g.call('travel', g.run('CITIES[1].name'));
+      return g.run('late');
+    };
+    assert.equal(late(10, 4), 0, 'arrives day 5 of 10');
+    assert.equal(late(10, 5), 1, 'arrives day 6 of 10');
+    assert.equal(late(15, 7), 1, 'arrives day 8 of 15');
+    const shark = (day, roll) => {
+      const g = calm(name, { days: 10 });
+      spied(g);
+      g.run(`G.hasCar = true; G.day = ${day}; G.debt = 1000; __fb = ${roll}`);
+      g.call('travel', g.run('CITIES[1].name'));
+      return shownList(g).length;
+    };
+    assert.equal(shark(5, 0.01), 0, 'day 5 of 10 is not late yet');
+    assert.equal(shark(6, 0.01), 1, 'day 6 of 10: chance 0.02');
+  });
+
   test(`${name}: a log-returning event shows its log line, others show their canned text`, () => {
     const g = calm(name, { events: 1 });
     g.run('var msgs = []; showEvent = (t, m) => { msgs.push(m); }; generateMarket = () => {}; applyHeadline = () => {}; maybeCoatOffer = () => {}; maybeLateEvent = () => {}');
