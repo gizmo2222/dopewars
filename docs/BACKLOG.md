@@ -1,0 +1,44 @@
+# Backlog
+
+Built 2026-11-25 from the overhaul's deferred list (`docs/overhaul-state.md`), the unfixed items in
+`docs/overhaul-findings.md`, the top ten in `docs/overhaul-summary.md` and the ranked features in
+`docs/research.md` section 6 (R-numbers). Every item applies to both games unless it says otherwise.
+Every new saved field needs a `cleanSave` / `loadScores` check (see `CLAUDE.md` Conventions).
+Balance changes run `tools\balance.ps1` before and after.
+
+Size: S under an hour, M a session, L several sessions. Value: 3 high, 1 low.
+
+| id | item | source | size | value | status |
+|---|---|---|---|---|---|
+| B1 | High scores per theme and difficulty, showing the end title (new saved score fields) | R2, summary 3, findings Phase 7 | S | 3 | todo |
+| B2 | End-of-game report card: profit by item, interest paid, busts and muggings, best trade | R3, summary 4 | S | 3 | todo |
+| B3 | Debt projection and borrow warning ("at this rate you owe $X on day N") | R5, summary 5, findings Phase 7 | S | 3 | todo |
+| B4 | Muggings and shark losses scale with cash carried (Taipan style); re-run balance | R4, summary 6, findings Phase 7 | S | 3 | todo |
+| B5 | Seeded RNG: seed shown on game over, "replay this seed", `?seed=` link (13 `Math.random` calls per file) | R1, summary 2 | M | 3 | todo |
+| B6 | Safehouse: sell it in `UPGRADES` with rent and a theft risk, build the Candy Wars UI, test it, re-run balance | R12, summary 1, findings Phase 2/5/7, Nick's call at /land | M | 3 | todo |
+| B7 | Short game lengths: add 10 and 15 days to the Game Length setting | R7, summary 9 | S | 2 | todo |
+| B8 | Export and import string for saves, scores and stats (storage eviction) | R13 | S | 2 | todo |
+| B9 | Daily Deal: UTC date as seed, copyable result text with a clipboard fallback (needs B5) | R6, summary 9 | M | 2 | todo |
+| B10 | Make cheap items matter: bulk-order or specialty events that pay only in volume | R8, summary 10, findings Phase 7 | M | 2 | todo |
+| B11 | Price memory: last seen price per item per city, "N days ago", gated by the info upgrade | R9, summary 10 | M | 2 | todo |
+| B12 | Upgrades with trade-offs and rising cost (coat already doubles; extend to the other four) | R10, summary 10, findings Phase 7 | M | 2 | todo |
+| B13 | Local achievements (clear debt by day 10, profit from a cheap item, no busts) | R11 | M | 2 | todo |
+| B14 | Candy Wars daily demand forecast / "why prices moved" hint (Candy Wars only) | R14 | S | 1 | todo |
+| B15 | Self-host the fonts and drop Google from the CSP | summary, findings Phase 5 | S | 1 | todo |
+| B16 | Phase 6 low polish: game-over `.loss` styling, preset highlight, screen-reader glyphs, qty input contrast, GOT IT at the top of help too, centred score rows, a reason on disabled BUY/MAX, Candy Wars name wrapping, current-run highlight in high scores (new saved field) | findings Phase 6 | M | 1 | todo |
+| B17 | Move inline `onclick` handlers to `addEventListener`, then tighten the CSP to a hash | findings Phase 4/5 | M | 1 | todo |
+| B18 | Bust as a choice: pay, run or fight (Dope Wars); pay or run from a hall monitor (Candy Wars) | R15 | L | 1 | todo |
+| B19 | Deploy and server, Nick's manual items: SFTP password to a deploy key limited to the web root, rotate the password once, check the server for leftover Flask files, decide on a history rewrite for the old `.claude/settings.local.json` (no secrets); optional `actions/checkout` v5 to v7 with a new SHA pin | findings Phase 4, deferred 7 | S | 2 | manual (Nick) |
+
+Not listed on purpose: the unused score `debt` field (Nick chose at /land to leave it, since dropping it
+changes the score format for no player gain); merging the two forks (against the single-file convention);
+everything in `docs/research.md` section 7 (ads, in-app purchases, accounts, online leaderboards, chat,
+tracking, PWA). The phase 2 "old save missing field" hardening was done at /land (`cleanSave` defaults).
+
+## How the L items split
+
+**B18 Bust as a choice.** (1) Dope Wars only: replace the automatic bust with a pay / run modal. Run is
+a roll weighted by cargo and coat count, and failure costs more than paying did. Add tests and run the
+balance check. (2) Add "fight" behind a weapon upgrade (a new `UPGRADES` row and saved field), with its
+own odds and losses, then run the balance check again. (3) Port pay / run to Candy Wars as the hall
+monitor, with themed copy, tests and a balance run. Stop after step 1 if the balance numbers get worse.
