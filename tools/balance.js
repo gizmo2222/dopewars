@@ -22,7 +22,8 @@ const THEMES = { dopewars: ['nyc', 'miami', 'london', 'west'], candywars: ['neig
 const PROBE = `
 var __m = { ev:{}, late:{}, head:{}, bustUnits:0, bustValue:0, mugged:0, shark:0, interest:0, borrowed:0,
   fireOffered:0, fireTaken:0, fireUnits:0, coatOffered:0, coatTaken:0, coatAffordable:0, upgrades:{},
-  profit:{}, sold:{}, bought:{}, peakNet:-Infinity, debtClearedDay:0, freeTrips:0, tippedBusts:0 };
+  profit:{}, sold:{}, bought:{}, peakNet:-Infinity, debtClearedDay:0, freeTrips:0, tippedBusts:0,
+  ordersOffered:0, ordersFilled:0, orderProfit:0 };
 (function () {
   const wrap = (name, fn) => { const orig = globalThis[name] || eval(name); globalThis[name] = fn(orig); eval(name + ' = globalThis.' + name); };
   wrap('applyEvent', o => function (t) {
@@ -51,6 +52,15 @@ var __m = { ev:{}, late:{}, head:{}, bustUnits:0, bustValue:0, mugged:0, shark:0
     if (q > 0) { __m.profit[n] = (__m.profit[n] || 0) + (G.cash - c0) - q * avg; __m.sold[n] = (__m.sold[n] || 0) + q; }
     return r;
   });
+  if (typeof fillOrder === 'function') {  // bulk orders (B10): counted, and the fill counts as a sale of its item
+    wrap('maybeOrder', o => function () { const had = !!G.order; const r = o(); if (!had && G.order) __m.ordersOffered++; return r; });
+    wrap('fillOrder', o => function () {
+      const od = G.order, c0 = G.cash, avg = od ? G.avgCost[od.item] || 0 : 0; const r = o();
+      if (od && !G.order) { const p = (G.cash - c0) - od.qty * avg; __m.profit[od.item] = (__m.profit[od.item] || 0) + p;
+        __m.sold[od.item] = (__m.sold[od.item] || 0) + od.qty; __m.ordersFilled++; __m.orderProfit += p; }
+      return r;
+    });
+  }
   wrap('executeBuy', o => function (n, q) { const h0 = G.stash[n] || 0; const r = o.apply(this, arguments); const d = (G.stash[n] || 0) - h0; if (d > 0) __m.bought[n] = (__m.bought[n] || 0) + d; return r; });
   wrap('travel', o => function (c) {
     const d0 = G.debt, day0 = G.day, tip = G.tippedCity === c && G.day + 1 <= (G.tippedExpiry || 0);
@@ -100,6 +110,8 @@ function traderAct(g, o) {
     // position of today's price in the item's normal range [0.5, 0.5 + 2*variance] x base (0 = floor)
     const pos = n => (G.prices[n] / base(n) - 0.5) / (2 * D(n).variance);
     const edge = n => base(n) * (0.5 + D(n).variance) - G.prices[n];  // expected margin per unit
+    // fill a bulk order when already holding enough in its city (never chased)
+    if (typeof canFillOrder === 'function' && canFillOrder()) fillOrder();
     // sell
     Object.keys(G.stash).forEach(n => {
       const p = G.prices[n]; if (!p || G.supplierBoughtDrug === n) return;
@@ -234,6 +246,10 @@ function summarize(rows) {
     rs.forEach(r => { Object.entries(r.profit).forEach(([n, v]) => tot[n] = (tot[n] || 0) + v); Object.entries(r.sold).forEach(([n, v]) => sold[n] = (sold[n] || 0) + v); });
     const sum = Object.values(tot).reduce((a, b) => a + b, 0) || 1;
     out.push(`- ${gname}/${th}: ` + Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n} ${Math.round(100 * v / sum)}% (${k(sold[n] || 0)} sold)`).join(', '));
+  }
+  if (rows.some(r => r.ordersOffered !== undefined)) {
+    out.push('\n## Bulk orders (B10), per game, by strategy\n');
+    for (const [key, rs] of group(r => r.strategy)) out.push(`- ${key}: offered ${(rs.reduce((a, r) => a + r.ordersOffered, 0) / rs.length).toFixed(2)}, filled ${(rs.reduce((a, r) => a + r.ordersFilled, 0) / rs.length).toFixed(2)}, profit per game ${k(rs.reduce((a, r) => a + r.orderProfit, 0) / rs.length)}`);
   }
   out.push('\n## Events per game (all rows)\n');
   const evTot = {}, lateTot = {}, headTot = {};
