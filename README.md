@@ -90,6 +90,15 @@ settings you pick there; a saved game in progress still resumes first, and the s
 new game. Same seed, same settings and the same moves give the same game. A seed is a whole number from
 1 to 4294967295; anything else after `?seed=` is ignored and you get a random seed.
 
+### Daily Deal
+
+**Daily Deal** in Settings starts the day's shared game. Its seed is today's UTC date (2026-11-25 is
+seed 20261125) and it always plays on the Medium preset, 30 days, on the theme you have picked, so
+everyone who plays it that day gets the same prices and events. Its game-over screen adds a short result
+(date, title, net worth, place and length, with no names or links) and a **Copy result** button that
+falls back to selecting the text when the clipboard is blocked. Nothing stops a second try: Replay this
+seed plays it again as an ordinary game.
+
 ---
 
 ## Themes

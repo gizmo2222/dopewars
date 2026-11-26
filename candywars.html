@@ -306,6 +306,7 @@
     .go-seed { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
     .go-seed strong { color: var(--text); }
     .go-seed-link { display: block; width: 100%; margin-top: 6px; padding: 6px 8px; background: var(--bg3); color: var(--text); border: 1px solid var(--border); font: inherit; font-size: 12px; }
+    textarea.go-seed-link { resize: none; text-align: left; }
     .go-seed-msg { min-height: 16px; margin-top: 4px; font-size: 12px; }
     .go-report { text-align: left; font-size: 13px; max-width: 380px; margin: 0 auto 20px; border-top: 1px solid var(--border); padding-top: 14px; }
     .go-report .rc-title { font-family: 'Fredoka One', cursive; font-size: 20px; color: var(--accent); letter-spacing: 2px; text-align: center; margin-bottom: 6px; }
@@ -616,6 +617,7 @@
       <button class="modal-ok" style="flex:1;font-size:20px" onclick="startFromSettings()">START NEW GAME</button>
       <button class="modal-ok alt" id="settingsCancelBtn" style="font-size:16px;padding:9px 18px" onclick="closeSettings()">CANCEL</button>
     </div>
+    <button class="modal-ok alt" id="dailyBtn" style="width:100%;margin-top:10px;font-size:16px" onclick="startDaily()">DAILY DEAL: TODAY'S SHARED GAME</button>
   </div>
 </div>
 
@@ -652,7 +654,7 @@
       <div style="margin-bottom:12px">Every time you travel there's a chance something happens — a principal inspection, a price surge, a shortage, a bully, a found stash, or a neighborhood tip. Gear can help reduce losses. After day 15 (in a 10- or 15-day game, after halfway: day 5 or 7), bigger events can happen too: a <strong>Going-Home Sale</strong>, a <strong>Buyout</strong>, an <strong>Inspection Warning</strong>, or a <strong>Club Card Declined</strong>.</div>
 
       <div class="help-h">SEEDS</div>
-      <div style="margin-bottom:12px">Every game has a seed number that picks its prices and surprises. When the game ends you'll see it: tap <strong>REPLAY THIS SEED</strong> to try the very same game again, or <strong>COPY LINK</strong> to send it to a friend. Same seed, same settings and the same moves make the same game!</div>
+      <div style="margin-bottom:12px">Every game has a seed number that picks its prices and surprises. When the game ends you'll see it: tap <strong>REPLAY THIS SEED</strong> to try the very same game again, or <strong>COPY LINK</strong> to send it to a friend. Same seed, same settings and the same moves make the same game! <strong>DAILY DEAL</strong> in Settings starts today's shared game: everyone who plays it today gets the very same game, on Medium settings for 30 days. When it ends you get a short result you can copy and show your friends!</div>
 
       <div class="help-h">LAST DAY</div>
       <div style="margin-bottom:4px">On the last day you cannot travel. Sell your candy, settle your accounts, then hit <strong>END GAME</strong>. Anything still in your bag when you end the game counts for nothing; END GAME asks once before it lets you go home with unsold candy. You'll get a warning when 3 days are left. Your title depends on your final net worth: <span id="helpTiers"></span>.</div>
@@ -707,6 +709,11 @@
       <div>SEED <strong id="goSeedNum"></strong></div>
       <input class="go-seed-link" id="goSeedLink" type="text" readonly aria-label="Link that replays this seed" onfocus="this.select()">
       <div class="go-seed-msg" id="goSeedMsg" aria-live="polite"></div>
+    </div>
+    <div class="go-seed hidden" id="goDaily">
+      <textarea class="go-seed-link" id="goShare" rows="4" readonly aria-label="Daily Deal result to share" onfocus="this.select()"></textarea>
+      <button class="modal-ok alt" id="copyShare" style="margin-top:6px" onclick="copyField(document.getElementById('goShare'), document.getElementById('goShareMsg'), 'Result')">COPY RESULT</button>
+      <div class="go-seed-msg" id="goShareMsg" aria-live="polite"></div>
     </div>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px">
       <button class="modal-ok" id="playAgain" onclick="document.getElementById('gameOver').classList.add('hidden');openSettings()">PLAY AGAIN</button>
@@ -1117,6 +1124,25 @@
     document.getElementById('gameOver').classList.add('hidden');
     closeSettings();
     newGame(isSeed(seed) ? seed : takeSeed());
+  }
+  /* Daily Deal (B9): one shared game a day. The seed is the UTC date as YYYYMMDD and the settings
+     are the Medium preset (theme stays the player's pick); G.daily marks the game for its share text. */
+  const dailyDate = (d = new Date()) => d.toISOString().slice(0, 10);
+  const dailySeed = (d = new Date()) => Number(dailyDate(d).replace(/-/g, ''));
+  function startDaily() {
+    applyPreset('medium');
+    readSettings();
+    document.getElementById('gameOver').classList.add('hidden');
+    closeSettings();
+    const now = new Date();
+    newGame(dailySeed(now));
+    G.daily = dailyDate(now);
+    addLog(`Daily Deal for ${G.daily}: the same game for everyone today!`, 'warn');
+    saveGame();
+  }
+  function dailyText(title, net) {
+    const T = themeOf(SETTINGS.theme);
+    return `Candy Wars Daily Deal ${G.daily}\n${title}\nNet worth ${net < 0 ? '-' : ''}${fmt(net)}\n${T.location}, ${G.maxDays} days`;
   }
   const seedLink = seed => location.href.split(/[?#]/)[0] + '?seed=' + seed;
   // Copy a text field to the clipboard; where that is not allowed, select it for Ctrl+C.
@@ -1894,6 +1920,7 @@
     if (s.rngState === undefined) s.rngState = s.seed;
     if (!isSeed(s.seed) || !isSeed(s.rngState)) return null;
     if (!places.has(s.city)) return null;
+    if (s.daily !== undefined && !(typeof s.daily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.daily))) return null;
     const maps = { stash: items, safehouse: items, prices: items, prevPrices: items, market: items, avgCost: items, safeCost: items, lastVisit: places };
     for (const k of Object.keys(maps)) {
       if (s[k] === undefined) { s[k] = {}; continue; } // older saves lack some of these
@@ -2101,6 +2128,9 @@
     document.getElementById('goSeedNum').textContent = G.seed;
     document.getElementById('goSeedLink').value = seedLink(G.seed);
     document.getElementById('goSeedMsg').textContent = '';
+    document.getElementById('goDaily').classList.toggle('hidden', !G.daily);
+    document.getElementById('goShare').value = G.daily ? dailyText(title, net) : '';
+    document.getElementById('goShareMsg').textContent = '';
     document.getElementById('playAgain').focus();
   }
 
