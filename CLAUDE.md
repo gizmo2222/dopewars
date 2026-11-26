@@ -96,33 +96,33 @@ finds any of them if these drift.
 
 | Area | dopewars.html | candywars.html | Key symbols |
 |---|---|---|---|
-| CSS | 10-409 | 10-410 | theme vars at top of `<style>` |
-| Header, main layout (travel, market, stats, stash, log) | 410-495 | 411-495 | `#cityDisplay`, `#headerSub`, `#log` |
-| Event / coat (bag) / fire-sale modals | 496-528 | 496-528 | `#eventOverlay`, `#coatOverlay`, `#fireSaleOverlay` |
-| Safehouse modal | 529-538 | 529-538 | `#safehouseOverlay` |
-| Settings / help / high-score modals | 539-697 | 539-694 | `#settingsOverlay`, `#helpOverlay`, `#helpTiers`, `#highScoresOverlay` |
-| Amount input dialog, game-over screen, toast | 698-741 | 695-738 | `#inputOverlay`, `#gameOver`, `#toast` |
-| Data: themes (cities, items, prices, upgrade names, headlines, copy) | 742-950 | 739-948 | `DRUGS`, `THEMES` |
-| Data: random events | 951-962 | 949-960 | `EVENTS` |
-| State, modal open/close, settings, presets, theme switch | 963-1109 | 961-1103 | `G`, `SETTINGS`, `SETTING_KEYS`, `PRESETS` (1051/1045), `applyPreset`, `themeOf`, `applyTheme`, `readSettings`, `startFromSettings` |
-| Helpers | 1110-1194 | 1104-1188 | `rnd`, `fmt`, `gameInProgress`, `carried`, `citySpecialty`, `rand` (seeded stream on `G.seed`/`G.rngState`), `parseSeed`, `pendingSeed`, `startSeeded`, `startDaily`, `dailyText`, `copyField`, `copySeedLink` |
-| New game / state shape | 1195-1235 | 1189-1229 | `newGame` (the `G` object fields) |
-| Market generation | 1236-1268 | 1230-1260 | `generateMarket` |
-| Random events, END GAME confirm | 1269-1394 | 1261-1385 | `maybeEvent`, `applyEvent`, `showEvent`, `confirmEndGame`, `dismissEvent` |
-| Buy / sell / supplier | 1395-1485 | 1386-1476 | `calcMaxQty`, `addStock`, `executeBuy`, `readQty`, `buyDrug`, `buyMax`, `supplierBuy`, `sellUnits`, `sellDrug` |
-| Late-game events (after day 15) | 1486-1564 | 1477-1551 | `maybeLateEvent`, `leBurnedContact`, `leFireSale`, `leMarketCornered`, `leTipOff` |
-| Bulk / party orders | 1565-1609 | 1552-1596 | `ORDER_CHANCE`, `maybeOrder`, `expireOrder`, `canFillOrder`, `fillOrder`, `renderOrder` (`G.order`) |
-| Headlines | 1610-1635 | 1597-1622 | `applyHeadline` (headlines carry an `item:` tag) |
-| Travel (day tick, interest, events) | 1636-1698 | 1623-1682 | `travel`, `CAR_FREE_TRIPS`, `DAILY_BORROW_LIMIT` |
-| Coat / bag offer | 1699-1740 | 1683-1724 | `COAT_OFFERS`, `maybeCoatOffer`, `acceptCoatOffer` |
-| Upgrades shop | 1741-1809 | 1725-1792 | `UPGRADES`, `coatUpgradePrice`, `renderShop`, `buyUpgrade`, `buyCoatUpgrade` |
-| Safehouse | 1810-1883 | 1793-1866 | `SAFEHOUSE_RENT`, `safehouseTheft`, `openSafehouse`, `shStash`, `shRetrieve` |
-| Amount input (bank, borrow, repay) | 1884-1960 | 1867-1943 | `inputBlocked`, `openInput`, `confirmInput`, `payDebt`, `payAllLoan`, `withdrawAll` |
-| Persistence and save validation | 1961-2040 | 1944-2023 | `saveGame`, `esc`, `cleanSettings`, `cleanSave`, `loadSavedGame`; keys `dopewars_game` / `_settings` / `_scores` (`candywars_*`) |
-| High scores | 2041-2152 | 2024-2135 | `loadScores`, `cleanScores`, `keepTop`, `saveScore`, `exportBackup`, `importBackup`, `renderHighScores` |
-| Game over | 2153-2211 | 2136-2194 | `titleTiers`, `endGame` |
-| Log, render | 2212-2394 | 2195-2375 | `addLog` (`'bad'` also toasts), `renderAll`, `syncTopSections`, `renderMarket`, `renderStash`, `renderCities` |
-| Trays, keyboard, start-up | 2395-2433 | 2376-2414 | `closeTray`, `toggleTray`, keydown handler, start block |
+| CSS | 10-414 | 10-415 | theme vars at top of `<style>` |
+| Header, main layout (travel, market, stats, stash, log) | 415-500 | 416-500 | `#cityDisplay`, `#headerSub`, `#log` |
+| Event / coat (bag) / fire-sale modals | 501-533 | 501-533 | `#eventOverlay`, `#coatOverlay`, `#fireSaleOverlay` |
+| Safehouse modal | 534-553 | 534-553 | `#safehouseOverlay` |
+| Settings / help / high-score modals | 554-715 | 554-712 | `#settingsOverlay`, `#helpOverlay`, `#helpTiers`, `#highScoresOverlay` |
+| Amount input dialog, game-over screen, toast | 716-759 | 713-756 | `#inputOverlay`, `#gameOver`, `#toast` |
+| Data: themes (cities, items, prices, upgrade names, headlines, copy) | 760-968 | 757-966 | `DRUGS`, `THEMES` |
+| Data: random events | 969-980 | 967-978 | `EVENTS` |
+| State, modal open/close, settings, presets, theme switch | 981-1128 | 979-1122 | `G`, `SETTINGS`, `SETTING_KEYS`, `PRESETS` (1070/1064), `applyPreset`, `themeOf`, `applyTheme`, `readSettings`, `startFromSettings` |
+| Helpers | 1129-1213 | 1123-1207 | `rnd`, `fmt`, `gameInProgress`, `carried`, `citySpecialty`, `rand` (seeded stream on `G.seed`/`G.rngState`), `parseSeed`, `pendingSeed`, `startSeeded`, `startDaily`, `dailyText`, `copyField`, `copySeedLink` |
+| New game / state shape | 1214-1255 | 1208-1249 | `newGame` (the `G` object fields) |
+| Market generation | 1256-1328 | 1250-1320 | `generateMarket` |
+| Random events, END GAME confirm | 1329-1454 | 1321-1445 | `maybeEvent`, `applyEvent`, `showEvent`, `confirmEndGame`, `dismissEvent` |
+| Buy / sell / supplier | 1455-1545 | 1446-1536 | `calcMaxQty`, `addStock`, `executeBuy`, `readQty`, `buyDrug`, `buyMax`, `supplierBuy`, `sellUnits`, `sellDrug` |
+| Late-game events (after day 15) | 1546-1624 | 1537-1611 | `maybeLateEvent`, `leBurnedContact`, `leFireSale`, `leMarketCornered`, `leTipOff` |
+| Bulk / party orders | 1625-1669 | 1612-1656 | `ORDER_CHANCE`, `maybeOrder`, `expireOrder`, `canFillOrder`, `fillOrder`, `renderOrder` (`G.order`) |
+| Headlines | 1670-1695 | 1657-1682 | `applyHeadline` (headlines carry an `item:` tag) |
+| Travel (day tick, interest, events) | 1696-1758 | 1683-1742 | `travel`, `CAR_FREE_TRIPS`, `DAILY_BORROW_LIMIT` |
+| Coat / bag offer | 1759-1800 | 1743-1784 | `COAT_OFFERS`, `maybeCoatOffer`, `acceptCoatOffer` |
+| Upgrades shop | 1801-1869 | 1785-1852 | `UPGRADES`, `coatUpgradePrice`, `renderShop`, `buyUpgrade`, `buyCoatUpgrade` |
+| Safehouse | 1870-1943 | 1853-1926 | `SAFEHOUSE_RENT`, `safehouseTheft`, `openSafehouse`, `shStash`, `shRetrieve` |
+| Amount input (bank, borrow, repay) | 1944-2020 | 1927-2003 | `inputBlocked`, `openInput`, `confirmInput`, `payDebt`, `payAllLoan`, `withdrawAll` |
+| Persistence and save validation | 2021-2108 | 2004-2091 | `saveGame`, `esc`, `cleanSettings`, `cleanSave`, `loadSavedGame`; keys `dopewars_game` / `_settings` / `_scores` (`candywars_*`) |
+| High scores | 2109-2220 | 2092-2203 | `loadScores`, `cleanScores`, `keepTop`, `saveScore`, `exportBackup`, `importBackup`, `renderHighScores` |
+| Game over | 2221-2279 | 2204-2262 | `titleTiers`, `endGame` |
+| Log, render | 2280-2466 | 2263-2447 | `addLog` (`'bad'` also toasts), `renderAll`, `syncTopSections`, `renderMarket`, `renderStash`, `renderCities` |
+| Trays, keyboard, start-up | 2467-2506 | 2448-2487 | `closeTray`, `toggleTray`, keydown handler, start block |
 
 ## Conventions
 
