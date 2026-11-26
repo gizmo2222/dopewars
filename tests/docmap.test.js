@@ -21,6 +21,9 @@ const row = (md, area) => md.split('\n').find(l => l.startsWith(`| ${area} |`)).
 
 test('docmap: ranges shift when lines are added above a section, and a dry run writes nothing', () => {
   const dir = scratch();
+  // a row with no section in one file keeps its — (no real row has one since B6, so make one)
+  const md = path.join(dir, 'CLAUDE.md');
+  fs.writeFileSync(md, fs.readFileSync(md, 'utf8').replace(/^(\| Safehouse \|[^|]*\|)[^|]*\|/m, '$1 — |'));
   try {
     run(dir);
     const before = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
@@ -36,7 +39,7 @@ test('docmap: ranges shift when lines are added above a section, and a dry run w
     const shift = r => r.split('-').map(Number);
     assert.deepEqual(shift(dw1), shift(dw0).map(n => n + 2));
     assert.equal(cw1, cw0);
-    assert.equal(row(after, 'Safehouse')[3], '—');
+    assert.equal(row(after, 'Safehouse')[3], '—', 'a — cell is left alone');
     assert.match(run(dir), /^0 doc map/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

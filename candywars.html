@@ -468,7 +468,7 @@
     </div>
 
     <hr class="div">
-    <div class="panel-title">Your Bag</div>
+    <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Your Bag<button class="qty-btn" id="safehouseBtn" style="display:none;font-size:13px;padding:6px 10px;min-height:36px;letter-spacing:1px" aria-label="Open the secret treehouse" onclick="openSafehouse()">🌳 TREEHOUSE</button></div>
     <div id="stashList" style="color:var(--muted)">Your bag is empty.</div>
 
     <hr class="div">
@@ -511,6 +511,16 @@
       <button class="modal-ok" id="fireSaleAccept" onclick="acceptFireSale()">TAKE IT</button>
       <button class="modal-ok alt" onclick="declineFireSale()">PASS</button>
     </div>
+  </div>
+</div>
+
+<!-- SECRET TREEHOUSE MODAL -->
+<div class="overlay hidden" id="safehouseOverlay">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="safehouseTitle" style="max-width:520px;text-align:left">
+    <div id="safehouseTitle" class="modal-title" style="margin-bottom:12px">SECRET TREEHOUSE</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">A hiding spot your goodies are safe in. Inspections and bullies never find it, but your little brother sometimes snoops. Upkeep is $200 a day.</div>
+    <div id="safehouseList"></div>
+    <button class="modal-ok" id="safehouseClose" style="margin-top:14px;width:100%" onclick="closeSafehouse()">CLOSE</button>
   </div>
 </div>
 
@@ -621,6 +631,9 @@
       <div class="help-h">GEAR</div>
       <div style="margin-bottom:4px">Buy these from the <strong>Gear Shop</strong> when you can afford them:</div>
       <div style="margin-bottom:12px;padding-left:10px" id="helpUpgrades"></div>
+
+      <div class="help-h">SECRET TREEHOUSE</div>
+      <div style="margin-bottom:12px">Buy the <strong>Secret Treehouse</strong> from the Gear Shop ($4,000), then tap <strong>TREEHOUSE</strong> next to Your Bag, or HIDE / TAKE on a bag row, to hide goodies from any spot. Hidden candy is safe from inspections and bullies and takes no bag space. Upkeep is $200 on every trip that uses up a day (not a free skateboard trip), and on those trips there is a 5% chance your little brother raids it and eats 25–50% of one hidden item. Candy still in the treehouse at the end counts for nothing, the same as candy left in your bag.</div>
 
       <div class="help-h">LOCATION SPECIALTIES</div>
       <div style="margin-bottom:12px">Each location has a specialty item (shown as ★) that's always available, priced ~20% cheaper, and stocked in larger quantities.</div>
@@ -1130,7 +1143,7 @@
       cash: SETTINGS.cash, bank: 0, debt: SETTINGS.debt,
       city: CITIES[0].name, coat: SETTINGS.coat,
       stash: {}, safehouse: {}, prices: {}, prevPrices: {}, market: {},
-      avgCost: {},
+      avgCost: {}, safeCost: {},
       stats: freshStats(),
       borrowedToday: 0,
       carTripsToday: 0,
@@ -1146,7 +1159,7 @@
       corneredDrug: null, corneredUntil: 0,
       tippedCity: null,   tippedExpiry: 0,
       pendingFireSale: null,
-      hasGun: false, hasBurner: false, hasCar: false, hasSupplier: false,
+      hasGun: false, hasBurner: false, hasCar: false, hasSupplier: false, hasSafehouse: false,
     };
     document.getElementById('gameOver').classList.add('hidden');
     document.getElementById('eventOverlay').classList.add('hidden');
@@ -1296,7 +1309,7 @@
   }
   // END GAME button: warn once per stash size while goods are unsold, then end on the next click.
   function confirmEndGame() {
-    const n = carried();
+    const n = carried() + Object.values(G.safehouse).reduce((a, b) => a + b, 0);
     if (n > 0 && n !== endWarnedUnits) {
       endWarnedUnits = n;
       showEvent('UNSOLD CANDY', `You still have ${n} piece${n !== 1 ? 's' : ''} of candy. Anything left in your bag when the game ends counts for nothing. Sell first, or hit END GAME again to go home anyway.`);
@@ -1525,6 +1538,12 @@
       G.carTripsToday = 0;
       G.supplierUsedToday = false;
       G.heatDay = false;
+      if (G.hasSafehouse) {
+        const paid = Math.min(SAFEHOUSE_RENT, G.cash);
+        G.cash -= paid;
+        addLog(`Treehouse upkeep: ${fmt(paid)} paid.`, 'bad');
+        safehouseTheft();
+      }
       addLog(`Traveled to ${city}. Day ${G.day}.`, 'warn');
     }
 
@@ -1603,6 +1622,7 @@
     { id:'burner',   icon:'📻', short:'Walkie-T',  label:'Walkie-Talkie',   price:500,  desc:'Better market info — nearly full selection every visit.' },
     { id:'car',      icon:'🛹', short:'Skate',     label:'Skateboard',      price:3000, desc:'1 free trip per day — travel once without losing a day or interest.' },
     { id:'supplier', icon:'🏷️', short:'Club Card', label:'Club Card',       price:2000, desc:'Once per day, buy any item at 25% off (up to half the available supply).' },
+    { id:'safehouse',icon:'🌳', short:'Treehouse', label:'Secret Treehouse', price:4000, desc:'A hiding spot your goodies are safe in: inspections and bullies never find them. $200 upkeep a day, and little brothers snoop.' },
   ];
 
   function coatUpgradePrice() { return 1500 * Math.pow(2, G.coatsBought || 0); }
@@ -1663,6 +1683,80 @@
     addLog(`Bought: ${u.label}!`, 'good');
     renderAll();
   }
+
+  /* ─── SECRET TREEHOUSE (internally the safehouse) ─── */
+  const SAFEHOUSE_RENT  = 200;   // upkeep a day, on day-advancing trips only
+  const SAFEHOUSE_THEFT = 0.05;  // chance per day-advancing trip, only while goodies are stored
+  // Raid: one random stored item loses 25-50% of its units (at least 1). Rolls only when
+  // something is stored, so games that never use the treehouse keep their random sequence.
+  function safehouseTheft() {
+    const held = Object.keys(G.safehouse).filter(k => G.safehouse[k] > 0);
+    if (!held.length || rand() >= SAFEHOUSE_THEFT) return;
+    const name = held[rnd(0, held.length - 1)];
+    const lost = Math.min(G.safehouse[name], Math.max(1, Math.floor(G.safehouse[name] * rnd(25, 50) / 100)));
+    G.safehouse[name] -= lost;
+    if (!G.safehouse[name]) { delete G.safehouse[name]; delete G.safeCost[name]; }
+    addLog(`Your little brother raided the treehouse and ate ${lost}x ${name}.`, 'bad');
+  }
+  function openSafehouse() {
+    if (!G.hasSafehouse) { addLog('No treehouse yet — buy one from the shop.', 'bad'); return; }
+    const overlay = document.getElementById('safehouseOverlay');
+    renderSafehouseModal();
+    overlay.classList.remove('hidden');
+    document.getElementById('safehouseClose').focus();
+  }
+  function closeSafehouse() {
+    document.getElementById('safehouseOverlay').classList.add('hidden');
+  }
+  function renderSafehouseModal() {
+    const list = document.getElementById('safehouseList');
+    list.innerHTML = '';
+    const allItems = new Set([...Object.keys(G.stash), ...Object.keys(G.safehouse)]);
+    if (!allItems.size) { list.innerHTML = '<div style="color:var(--muted);padding:8px 0">Nothing hidden yet.</div>'; return; }
+    allItems.forEach(name => {
+      const inBag  = G.stash[name] || 0;
+      const stored = G.safehouse[name] || 0;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px';
+      row.innerHTML = `
+        <div style="flex:1 1 auto">${esc(name)}</div>
+        <div style="color:var(--muted);white-space:nowrap">in bag: ${inBag}</div>
+        <div style="color:var(--accent);white-space:nowrap">hidden: ${stored}</div>
+        <div style="display:flex;gap:6px;margin-left:auto">
+          <button class="qty-btn" style="font-size:14px;padding:7px 10px;min-height:32px" ${inBag ? '' : 'disabled'} onclick="shStash('${name}')">HIDE ALL</button>
+          <button class="qty-btn" style="font-size:14px;padding:7px 10px;min-height:32px" ${stored ? '' : 'disabled'} onclick="shRetrieve('${name}')">TAKE ALL</button>
+        </div>`;
+      list.appendChild(row);
+    });
+  }
+  // Average cost of a pile after adding n units at cost c to m units at cost a (rounded, like addStock).
+  const blendCost = (a, m, c, n) => Math.round(((a || 0) * m + (c || 0) * n) / ((m + n) || 1));
+  function shStash(name) {
+    const qty = G.stash[name] || 0;
+    if (!qty) return;
+    const stored = G.safehouse[name] || 0;
+    G.safeCost[name] = blendCost(G.safeCost[name], stored, G.avgCost[name], qty);
+    G.safehouse[name] = stored + qty;
+    delete G.stash[name]; delete G.avgCost[name];
+    addLog(`Hid ${qty}x ${name} in the treehouse.`, 'good');
+    renderSafehouseModal(); renderAll();
+  }
+  function shStashOne(name) { shStash(name); }
+  function shRetrieve(name) {
+    const qty = G.safehouse[name] || 0;
+    if (!qty) return;
+    const space = G.coat - carried();
+    const take = Math.min(qty, space);
+    if (!take) { addLog('No room in your bag.', 'bad'); return; }
+    const inBag = G.stash[name] || 0;
+    G.avgCost[name] = blendCost(G.avgCost[name], inBag, G.safeCost[name], take);
+    G.stash[name] = inBag + take;
+    G.safehouse[name] -= take;
+    if (!G.safehouse[name]) { delete G.safehouse[name]; delete G.safeCost[name]; }
+    addLog(`Took ${take}x ${name} from the treehouse.`, 'good');
+    renderSafehouseModal(); renderAll();
+  }
+  function shRetrieveOne(name) { shRetrieve(name); }
 
   /* ─── CUSTOM INPUT DIALOG ─── */
   // Why an amount dialog would be pointless right now (nothing to move), or null.
@@ -1776,12 +1870,13 @@
     if (s.rngState === undefined) s.rngState = s.seed;
     if (!isSeed(s.seed) || !isSeed(s.rngState)) return null;
     if (!places.has(s.city)) return null;
-    const maps = { stash: items, safehouse: items, prices: items, prevPrices: items, market: items, avgCost: items, lastVisit: places };
+    const maps = { stash: items, safehouse: items, prices: items, prevPrices: items, market: items, avgCost: items, safeCost: items, lastVisit: places };
     for (const k of Object.keys(maps)) {
       if (s[k] === undefined) { s[k] = {}; continue; } // older saves lack some of these
       if (!isObj(s[k])) return null;
       if (!Object.keys(s[k]).every(key => maps[k].has(key) && isNum(s[k][key]))) return null;
     }
+    if (![s.safehouse, s.safeCost].every(m => Object.values(m).every(v => v >= 0))) return null;
     const nameOrNone = (v, set) => v === null || v === undefined || set.has(v);
     if (!nameOrNone(s.supplierBoughtDrug, items) || !nameOrNone(s.corneredDrug, items) || !nameOrNone(s.tippedCity, places)) return null;
     if (s.stats === undefined) s.stats = freshStats(); // saves from before the report card
@@ -1959,6 +2054,7 @@
       G.hasGun      && badge('gun'),
       G.hasBurner   && badge('burner'),
       G.hasCar      && badge('car'),
+      G.hasSafehouse && badge('safehouse'),
       G.hasSupplier && badge('supplier', G.supplierBurnedUntil >= G.day ? ` (declined ${G.supplierBurnedUntil - G.day + 1}d)` : G.supplierUsedToday ? ' (used)' : ' (ready)'),
     ].filter(Boolean);
     document.getElementById('upgradeStatus').textContent = badges.length ? 'Owned: ' + badges.join(' · ') : '';
@@ -2029,7 +2125,12 @@
 
   function renderStash() {
     const sl   = document.getElementById('stashList');
-    const allKeys = Object.keys(G.stash).filter(k => G.stash[k] > 0);
+    document.getElementById('safehouseBtn').style.display = G.hasSafehouse ? '' : 'none';
+    // merge bag and treehouse keys
+    const allKeys = [...new Set([
+      ...Object.keys(G.stash).filter(k => G.stash[k] > 0),
+      ...(G.hasSafehouse ? Object.keys(G.safehouse).filter(k => G.safehouse[k] > 0) : [])
+    ])];
     sl.innerHTML = '';
     if (!allKeys.length) {
       sl.style.color = 'var(--muted)';
@@ -2049,15 +2150,22 @@
         profitHTML  = ` <span style="color:${color};font-size:11px">(${sign}${pct}%)</span>`;
       }
       const avgLine = avg ? `avg cost: ${fmt(avg)}${profitHTML}` : '';
+      const stored  = G.hasSafehouse ? (G.safehouse[name] || 0) : 0;
+      const shBtns  = G.hasSafehouse
+        ? `<button class="qty-btn" style="font-size:11px;padding:2px 6px" onclick="shStashOne('${name}')" ${qty ? '' : 'disabled'} title="Hide in the treehouse">HIDE</button>
+           <button class="qty-btn" style="font-size:11px;padding:2px 6px" onclick="shRetrieveOne('${name}')" ${stored ? '' : 'disabled'} title="Take from the treehouse">TAKE${stored ? ' ('+stored+')' : ''}</button>`
+        : '';
       const row = document.createElement('div');
       row.className = 'owned-row';
+      row.style.gridTemplateColumns = G.hasSafehouse ? '1fr auto auto auto auto' : '1fr auto auto';
       row.innerHTML = `
         <div>
           <span class="drug-name">${name}</span> <span class="pill pill-good">x${qty}</span>
           <span style="font-size:11px;color:var(--muted);display:block;margin-top:2px">${sellPrice ? 'sell @ ' + fmt(sellPrice) : 'no buyers here'}${avgLine ? ' &mdash; ' + avgLine : ''}</span>
         </div>
         <input class="qty-in" id="sqty_${name}" aria-label="Quantity of ${name} to sell" type="number" value="${qty}" min="1" max="${qty}">
-        <button class="qty-btn" aria-label="Sell ${name}" onclick="sellDrug('${name}')" ${sellPrice ? '' : 'disabled'}>SELL</button>`;
+        <button class="qty-btn" aria-label="Sell ${name}" onclick="sellDrug('${name}')" ${sellPrice ? '' : 'disabled'}>SELL</button>
+        ${shBtns}`;
       sl.appendChild(row);
     });
   }

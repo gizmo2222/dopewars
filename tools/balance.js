@@ -112,6 +112,7 @@ function traderAct(g, o) {
     if (o.payDebt && G.debt > 0 && (G.cash >= G.debt * o.payAt || G.day >= G.maxDays - 2)) payAllLoan();
     // upgrades
     if (o.upgrades) {
+      // the safehouse (B6) is left out on purpose so these numbers stay comparable with earlier runs
       const want = [['burner', 3], ['car', 3], ['supplier', 4], ['gun', 6]];
       want.forEach(([id, k]) => { const u = UPGRADES.find(x => x.id === id);
         if (!G[upgradeKey(id)] && G.cash >= u.price * k && G.day < G.maxDays - 5) { buyUpgrade(id); __m.upgrades[id] = G.day; } });
