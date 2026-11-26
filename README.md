@@ -152,10 +152,22 @@ played; the SCORES button lets you pick any theme and difficulty, or all of them
 versions have no theme, so they show under every theme.
 
 **Backup and restore.** Browsers can clear saved data. Open SCORES, then BACKUP & RESTORE: EXPORT copies
-your scores and any game in progress (with its settings and report-card stats) as one line of text. Paste
-it back and press IMPORT to restore it, in the same game only (a Dope Wars backup does not load into Candy
-Wars). Imported scores join the ones already there; a saved game in the backup replaces the game in
-progress after a second IMPORT press. A backup is checked like a save, so a damaged one imports nothing.
+your scores, achievements and any game in progress (with its settings and report-card stats) as one line of
+text. Paste it back and press IMPORT to restore it, in the same game only (a Dope Wars backup does not load
+into Candy Wars). Imported scores and achievements join the ones already there (an achievement keeps its
+earlier date); a saved game in the backup replaces the game in progress after a second IMPORT press. A
+backup is checked like a save, so a damaged one imports nothing.
+
+## Achievements
+
+Eight achievements, kept in your browser per game and listed under SCORES with the date you first earned
+each (locked ones are greyed out): clear your debt by day 10, make $10,000 profit on one of the three
+cheapest items, finish with no busts (Candy Wars: no bag inspections), finish without being mugged (Candy
+Wars: no bully taking your coins), reach $1,000,000 net worth, fill a bulk order (Candy Wars: a party
+order), finish a Daily Deal, and finish a Hard game with net worth above zero. The no-busts, no-muggings,
+Daily Deal and Hard ones count only when you play to the last day, so an early END GAME cannot earn them.
+Each theme has its own names for them. The game-over screen lists the ones that game earned and marks
+first-time ones NEW!.
 
 ---
 

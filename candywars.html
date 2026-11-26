@@ -320,6 +320,13 @@
     .go-report .rc-sub { color: var(--muted); font-size: 11px; letter-spacing: 1px; margin-top: 10px; }
     .go-report .rc-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--border); }
     .go-report .rc-row span:last-child { font-weight: bold; text-align: right; }
+    .ach-desc { display: block; color: var(--muted); font-size: 11px; font-weight: normal; }
+    .ach-list { margin-top: 14px; font-size: 13px; }
+    .ach-h { color: var(--muted); font-size: 12px; letter-spacing: 1px; margin-bottom: 4px; }
+    .ach { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .ach span:last-child { color: var(--green); white-space: nowrap; }
+    .ach.locked { opacity: 0.45; }
+    .ach.locked span:last-child { color: var(--muted); }
 
     /* INPUT DIALOG */
     .input-overlay { z-index: 150; }
@@ -679,6 +686,9 @@
       <div class="help-h">SEEDS</div>
       <div style="margin-bottom:12px">Every game has a seed number that picks its prices and surprises. When the game ends you'll see it: tap <strong>REPLAY THIS SEED</strong> to try the very same game again, or <strong>COPY LINK</strong> to send it to a friend. Same seed, same settings and the same moves make the same game! <strong>DAILY DEAL</strong> in Settings starts today's shared game: everyone who plays it today gets the very same game, on Medium settings for 30 days. When it ends you get a short result you can copy and show your friends!</div>
 
+      <div class="help-h">ACHIEVEMENTS</div>
+      <div style="margin-bottom:12px">Eight achievements unlock once and stay in this browser: pay back your allowance debt by day 10, make $10,000 on one of the three cheapest treats, play to the last day with no bag inspections, or with no bullies taking your coins, finish with $1,000,000, fill a party order, play a Daily Deal to the last day, and finish a Hard game ahead. The inspection, bully, Daily Deal and Hard ones count only when you play to the last day, so stopping early with END GAME earns none of them. The end screen shows what you earned; HIGH SCORES lists them all, and a backup keeps them safe.</div>
+
       <div class="help-h">LAST DAY</div>
       <div style="margin-bottom:4px">On the last day you cannot travel. Sell your candy, settle your accounts, then hit <strong>END GAME</strong>. Anything still in your bag when you end the game counts for nothing; END GAME asks once before it lets you go home with unsold candy. You'll get a warning when 3 days are left. Your title depends on your final net worth: <span id="helpTiers"></span>.</div>
     </div>
@@ -696,9 +706,10 @@
       <select id="hsDiff" aria-label="Difficulty"></select>
     </div>
     <div id="highScoreTableModal"></div>
+    <div class="ach-list" id="achievementList"></div>
     <details class="backup" id="backupBox">
       <summary>BACKUP &amp; RESTORE</summary>
-      <div class="backup-note">Browsers can clear saved data. EXPORT puts your scores and any game in progress in the box below as text to keep somewhere safe; paste it back later and press IMPORT to restore it.</div>
+      <div class="backup-note">Browsers can clear saved data. EXPORT puts your scores, achievements and any game in progress in the box below as text to keep somewhere safe; paste it back later and press IMPORT to restore it.</div>
       <textarea id="backupText" rows="3" spellcheck="false" aria-label="Backup text"></textarea>
       <div class="backup-btns">
         <button class="modal-ok alt" onclick="exportBackup()">EXPORT</button>
@@ -1030,6 +1041,7 @@
   }
   function renderScoreModal() {
     renderHighScores(filterScores(loadScores(), document.getElementById('hsTheme').value, document.getElementById('hsDiff').value), 'highScoreTableModal');
+    renderAchievements();
   }
   ['hsTheme', 'hsDiff'].forEach(id => document.getElementById(id).addEventListener('change', renderScoreModal));
   function closeHighScores() {
@@ -1184,8 +1196,9 @@
   const fmt   = n      => '$' + Math.abs(Math.round(n)).toLocaleString();
   const gameInProgress = () => G.day && G.day <= G.maxDays && !G.ended;
   const carried = ()   => Object.values(G.stash).reduce((a, b) => a + b, 0);
-  // Run totals for the game-over report card (B2), saved with the game and checked by cleanSave.
-  const freshStats = () => ({ profit: {}, interest: 0, busts: 0, bustUnits: 0, muggings: 0, mugged: 0, sharked: 0, best: null });
+  // Run totals for the game-over report card (B2) and achievements (B13), saved with the game and checked by
+  // cleanSave. debtFreeDay: the first day the debt was paid to 0 (0 = not yet); orders: party orders filled.
+  const freshStats = () => ({ profit: {}, interest: 0, busts: 0, bustUnits: 0, muggings: 0, mugged: 0, sharked: 0, best: null, debtFreeDay: 0, orders: 0 });
   // Debt on the last day if it is not paid down: interest compounds once per trip, rounded like travel().
   // Late game (escalating shark, late-game events) starts after day 15, or halfway through a shorter game (B7).
   const lateDay = () => Math.min(15, Math.floor(G.maxDays / 2));
@@ -1654,6 +1667,7 @@
     if (!canFillOrder()) { addLog(`The party planner needs all ${o.qty}x ${o.item} in ${o.city} by day ${o.until}. Fewer won't do.`, 'bad'); return; }
     sellUnits(o.item, o.qty, o.pay);
     G.order = null;
+    G.stats.orders++;
     addLog(`Party order delivered in ${o.city}: ${o.qty}x ${o.item} @ ${fmt(o.pay)} each (${fmt(o.qty * o.pay)}).`, 'good');
     renderAll();
   }
@@ -2010,7 +2024,10 @@
   function payDebt(a) {
     G.cash -= a; G.debt -= a;
     addLog(`Paid ${fmt(a)} back to your parents. Still owe: ${fmt(G.debt)}.`, 'good');
-    if (G.debt === 0) addLog('DEBT CLEARED! You paid it all back!', 'good');
+    if (G.debt === 0) {
+      addLog('DEBT CLEARED! You paid it all back!', 'good');
+      if (!G.stats.debtFreeDay) G.stats.debtFreeDay = G.day;
+    }
   }
 
   function payAllLoan() {
@@ -2077,7 +2094,7 @@
     if (s.stats === undefined) s.stats = freshStats(); // saves from before the report card
     const st = s.stats;
     if (!isObj(st) || !isObj(st.profit) || !Object.keys(st.profit).every(k => items.has(k) && isNum(st.profit[k]))) return null;
-    const statNums = ['interest', 'busts', 'bustUnits', 'muggings', 'mugged', 'sharked'];
+    const statNums = ['interest', 'busts', 'bustUnits', 'muggings', 'mugged', 'sharked', 'debtFreeDay', 'orders'];
     if (!statNums.every(k => st[k] === undefined || isNum(st[k]))) return null;
     statNums.forEach(k => { if (st[k] === undefined) st[k] = 0; });
     if (st.best === undefined) st.best = null;
@@ -2168,7 +2185,7 @@
      a game in the backup replaces the one in progress only after a second IMPORT press. */
   let importArmed = false;
   function exportBackup() {
-    const data = { backup: 'candywars', v: 1, scores: loadScores() };
+    const data = { backup: 'candywars', v: 1, scores: loadScores(), achievements: loadAchievements() };
     if (gameInProgress()) { data.game = G; data.settings = SETTINGS; }
     const box = document.getElementById('backupText');
     box.value = JSON.stringify(data);
@@ -2182,6 +2199,7 @@
     try { data = JSON.parse(document.getElementById('backupText').value); } catch (e) {}
     if (!isObj(data) || data.backup !== 'candywars' || data.v !== 1) return fail("That isn't a Candy Wars backup!");
     if (data.scores !== undefined && !Array.isArray(data.scores)) return fail("The scores in that backup are damaged; nothing was imported!");
+    if (data.achievements !== undefined && !isObj(data.achievements)) return fail("The achievements in that backup are damaged; nothing was imported!");
     let game = null, settings = {};
     if (data.game !== undefined) {
       settings = cleanSettings(data.settings);
@@ -2197,15 +2215,20 @@
     importArmed = false;
     const have = loadScores(), seen = new Set(have.map(x => JSON.stringify(x)));
     const fresh = cleanScores(data.scores || []).filter(x => { const k = JSON.stringify(x); return !seen.has(k) && seen.add(k); });
+    const ach = loadAchievements(), got = cleanAchievements(data.achievements); // union, keeping the earlier date
+    const newAch = Object.keys(got).filter(id => !ach[id]).length;
+    Object.keys(got).forEach(id => { if (!ach[id] || got[id] < ach[id]) ach[id] = got[id]; });
     try {
       localStorage.setItem('candywars_scores', JSON.stringify(keepTop(have.concat(fresh))));
+      localStorage.setItem(ACH_KEY, JSON.stringify(ach));
       if (game) {
         localStorage.setItem('candywars_game',     JSON.stringify(game));
         localStorage.setItem('candywars_settings', JSON.stringify({ ...SETTINGS, ...settings }));
       }
     } catch (e) { return fail("This browser won't store the backup (storage is full or blocked)!"); }
     const n = fresh.length;
-    msg.textContent = `Imported ${n} new score${n === 1 ? '' : 's'}${game ? ' and the saved game' : ''}!`;
+    msg.textContent = `Imported ${n} new score${n === 1 ? '' : 's'}${game ? ' and the saved game' : ''}!` +
+      (newAch ? ` ${newAch} new achievement${newAch === 1 ? '' : 's'}!` : '');
     if (game && loadSavedGame()) {
       closeSettings();
       document.getElementById('gameOver').classList.add('hidden');
@@ -2225,6 +2248,62 @@
         <span style="color:${color};font-weight:bold">${s.net < 0 ? '-' : ''}${fmt(s.net)}</span>
       </div>`;
     }).join('');
+  }
+
+  /* ─── ACHIEVEMENTS (B13) ─── */
+  // Checked once at game end. Unlocks persist across games in candywars_achievements as { id: 'YYYY-MM-DD' }.
+  // full: counts only when the game reached its last day, so an early END GAME quit earns none of these.
+  const ACHIEVEMENTS = [
+    { id: 'debtfree', names: { neighborhood: 'ALL PAID UP', fair: 'FAIR AND SQUARE', school: 'NO MORE IOUS', halloween: 'NO TRICKS OWED' },
+      desc: 'Pay back your allowance debt by day 10.', test: g => g.stats.debtFreeDay > 0 && g.stats.debtFreeDay <= 10 },
+    { id: 'cheap', names: { neighborhood: 'PENNY CANDY', fair: 'SMALL FRY', school: 'LUNCH MONEY', halloween: 'FUN SIZE' },
+      desc: 'Make $10,000 profit on one of the three cheapest treats.', test: g => cheapNames().some(n => (g.stats.profit[n] || 0) >= CHEAP_PROFIT) },
+    { id: 'clean', names: { neighborhood: 'NOTHING TO SEE', fair: 'NOTHING TO HIDE', school: 'GOLD STAR', halloween: 'NO PEEKING' },
+      desc: 'Play to the last day without a single bag inspection.', full: true, test: g => !g.stats.busts },
+    { id: 'unmugged', names: { neighborhood: 'BULLY PROOF', fair: 'SAFE AND SOUND', school: 'HALL PASS', halloween: 'NOT SCARED' },
+      desc: 'Play to the last day without a bully taking your coins.', full: true, test: g => !g.stats.muggings },
+    { id: 'million', names: { neighborhood: 'CANDY MILLIONAIRE', fair: 'BLUE RIBBON', school: 'TOP OF THE CLASS', halloween: 'FULL PILLOWCASE' },
+      desc: 'Finish with a net worth of $1,000,000 or more.', test: g => g.cash + g.bank - g.debt >= 1000000 },
+    { id: 'order', names: { neighborhood: 'PARTY PLANNER', fair: 'CATERER', school: 'BAKE SALE BOSS', halloween: 'PARTY STARTER' },
+      desc: 'Fill a party order.', test: g => g.stats.orders > 0 },
+    { id: 'daily', names: { neighborhood: 'SAME DAY CLUB', fair: 'OPENING DAY', school: 'PERFECT ATTENDANCE', halloween: 'NIGHT OUT' },
+      desc: 'Play a Daily Deal to the last day.', full: true, test: g => !!g.daily },
+    { id: 'hard', names: { neighborhood: 'TOUGH COOKIE', fair: 'HIGH STRIKER', school: 'HONOR ROLL', halloween: 'BRAVE TRICKSTER' },
+      desc: 'Finish a Hard game ahead (net worth above zero).', full: true, test: g => currentDiff() === 'hard' && g.cash + g.bank - g.debt > 0 },
+  ];
+  const CHEAP_PROFIT = 10000;
+  const ACH_KEY = 'candywars_achievements';
+  const cheapNames = () => DRUGS.slice().sort((a, b) => a.base - b.base).slice(0, 3).map(d => d.name);
+  const achName = a => a.names[SETTINGS.theme] || Object.values(a.names)[0];
+  const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  // Stored unlocks are untrusted: unknown ids and anything but a YYYY-MM-DD date are dropped.
+  function cleanAchievements(raw) {
+    const out = {};
+    if (isObj(raw)) ACHIEVEMENTS.forEach(a => { if (Object.prototype.hasOwnProperty.call(raw, a.id) && isDay(raw[a.id])) out[a.id] = raw[a.id]; });
+    return out;
+  }
+  function loadAchievements() {
+    try { return cleanAchievements(JSON.parse(localStorage.getItem(ACH_KEY) || '{}')); }
+    catch (e) { return {}; }
+  }
+  // Runs the checks on the game just ended and stores first-time unlocks with today's date.
+  function unlockAchievements() {
+    const have = loadAchievements(), full = G.day >= G.maxDays, today = new Date().toISOString().slice(0, 10);
+    const won = ACHIEVEMENTS.filter(a => (full || !a.full) && a.test(G));
+    const fresh = won.filter(a => !have[a.id]);
+    fresh.forEach(a => { have[a.id] = today; });
+    if (fresh.length) { try { localStorage.setItem(ACH_KEY, JSON.stringify(have)); } catch (e) {} }
+    return { won, fresh };
+  }
+  const achRow = (a, right, cls = 'ach') => `<div class="${cls}"><span><strong>${esc(achName(a))}</strong><small class="ach-desc">${esc(a.desc)}</small></span><span>${right}</span></div>`;
+  function achievementBlock({ won, fresh }) {
+    if (!won.length) return '';
+    return '<div class="rc-sub">ACHIEVEMENTS</div>' + won.map(a => achRow(a, fresh.includes(a) ? 'NEW!' : 'EARNED', 'rc-row')).join('');
+  }
+  function renderAchievements() {
+    const have = loadAchievements(), n = ACHIEVEMENTS.filter(a => have[a.id]).length;
+    document.getElementById('achievementList').innerHTML = `<div class="ach-h">ACHIEVEMENTS · ${n} OF ${ACHIEVEMENTS.length}</div>` +
+      ACHIEVEMENTS.map(a => have[a.id] ? achRow(a, esc(have[a.id])) : achRow(a, 'LOCKED', 'ach locked')).join('');
   }
 
   // Title thresholds scale with the theme's priciest item, so every theme is judged alike
@@ -2272,7 +2351,7 @@
       `Owe parents: ${fmt(G.debt)}<br><br>` +
       `<strong>Net Worth: ${net < 0 ? '-' : ''}${fmt(net)}</strong><br><br>` +
       flavor;
-    document.getElementById('goReport').innerHTML = reportCard();
+    document.getElementById('goReport').innerHTML = reportCard() + achievementBlock(unlockAchievements());
 
     const scores = saveScore(net, title);
     document.getElementById('highScoreCaption').textContent = scoreBucket(SETTINGS.theme, currentDiff());
