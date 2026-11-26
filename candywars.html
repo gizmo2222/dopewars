@@ -247,6 +247,8 @@
       justify-content: center;
       z-index: 100;
     }
+    .order-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px; margin-bottom: 8px; border: 1px dashed var(--accent); border-radius: 4px; font-size: 13px; }
+    .order-line.hidden { display: none; }
     .overlay.hidden, .input-overlay.hidden, .gameover.hidden { display: none; }
     .toast { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 300; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--red); color: var(--red); font-size: 15px; opacity: 0; pointer-events: none; }
     .toast.show { animation: toastFade 2.6s forwards; }
@@ -439,6 +441,7 @@
 
     <hr class="div">
     <div class="panel-title">Today's Prices</div>
+    <div id="orderLine" class="order-line hidden"></div>
     <div id="marketList"></div>
   </div>
 
@@ -652,6 +655,8 @@
 
       <div class="help-h">RANDOM EVENTS</div>
       <div style="margin-bottom:12px">Every time you travel there's a chance something happens — a principal inspection, a price surge, a shortage, a bully, a found stash, or a neighborhood tip. Gear can help reduce losses. After day 15 (in a 10- or 15-day game, after halfway: day 5 or 7), bigger events can happen too: a <strong>Going-Home Sale</strong>, a <strong>Buyout</strong>, an <strong>Inspection Warning</strong>, or a <strong>Club Card Declined</strong>.</div>
+
+      <div style="margin-bottom:12px">From day 3 a <strong>Party Order</strong> can come in: a party planner in another place wants lots of one of the cheapest treats by a set day, and pays way more than the usual price. Get there in time with the whole amount and press <strong>FILL ORDER</strong> above the prices. Bringing fewer doesn't count.</div>
 
       <div class="help-h">SEEDS</div>
       <div style="margin-bottom:12px">Every game has a seed number that picks its prices and surprises. When the game ends you'll see it: tap <strong>REPLAY THIS SEED</strong> to try the very same game again, or <strong>COPY LINK</strong> to send it to a friend. Same seed, same settings and the same moves make the same game! <strong>DAILY DEAL</strong> in Settings starts today's shared game: everyone who plays it today gets the very same game, on Medium settings for 30 days. When it ends you get a short result you can copy and show your friends!</div>
@@ -1209,6 +1214,7 @@
       corneredDrug: null, corneredUntil: 0,
       tippedCity: null,   tippedExpiry: 0,
       pendingFireSale: null,
+      order: null,
       hasGun: false, hasBurner: false, hasCar: false, hasSupplier: false, hasSafehouse: false,
     };
     document.getElementById('gameOver').classList.add('hidden');
@@ -1448,6 +1454,12 @@
     st.profit[name] = (st.profit[name] || 0) + profit;
     if (!st.best || profit > st.best.profit) st.best = { drug: name, qty, profit };
   }
+  function sellUnits(name, qty, price) {
+    recordSale(name, qty, price);
+    G.cash += price * qty;
+    G.stash[name] -= qty;
+    if (G.stash[name] <= 0) { delete G.stash[name]; delete G.avgCost[name]; }
+  }
   function sellDrug(name) {
     let qty     = readQty('sqty_' + name);
     if (!qty) return;
@@ -1457,10 +1469,7 @@
     if (!price) { addLog("Nobody's buying that here today.", 'bad'); return; }
     if (G.supplierBoughtDrug === name) { addLog(`Can't sell club card candy here. Travel somewhere first.`, 'bad'); return; }
     qty = Math.min(qty, have);
-    recordSale(name, qty, price);
-    G.cash += price * qty;
-    G.stash[name] -= qty;
-    if (G.stash[name] <= 0) { delete G.stash[name]; delete G.avgCost[name]; }
+    sellUnits(name, qty, price);
     addLog(`Sold ${qty}x ${name} @ ${fmt(price)} each.`, 'good');
     renderAll();
   }
@@ -1540,6 +1549,51 @@
     addLog(`Warning: avoid ${target.name} for the next 2 days.`, 'warn');
   }
 
+  /* ─── BULK ORDERS ─── */
+  // A buyer in another city wants a pile of one of the three cheapest items by a set day, at a fixed
+  // price well over market. Only the full amount pays, so it pays only in volume. G.order = {item, city, qty, pay, until}.
+  const ORDER_CHANCE = 0.12;   // per day-advancing trip, from day 3, never in the last 3 days
+  function maybeOrder() {
+    if (G.order || G.day < 3 || G.day > G.maxDays - 3 || !(rand() < ORDER_CHANCE)) return;
+    const cheap  = DRUGS.slice().sort((a, b) => a.base - b.base).slice(0, 3);
+    const top    = Math.max(...DRUGS.map(x => x.base));
+    const d      = cheap[rnd(0, cheap.length - 1)];
+    const others = CITIES.filter(x => x.name !== G.city);
+    const city   = others[rnd(0, others.length - 1)].name;
+    const qty    = Math.max(10, Math.round(G.coat * (0.6 + rand() * 0.2)));
+    // about 3x base, with a floor tied to the theme's priciest item so the cheapest goods are worth the space
+    const pay    = Math.round(Math.max(d.base * 3, top / 40) * (0.9 + rand() * 0.3));
+    const until  = Math.min(G.maxDays, G.day + rnd(3, 5));
+    G.order = { item: d.name, city, qty, pay, until };
+    addLog(`Party order: ${qty}x ${d.name} to ${city} by day ${until} @ ${fmt(pay)} each.`, 'warn');
+    showEvent('PARTY ORDER', `A party planner in ${city} wants ${qty} ${d.name} by day ${until} and will pay ${fmt(pay)} each. Bring them all or the party's off!`);
+  }
+  function expireOrder() {
+    const o = G.order;
+    if (!o || G.day <= o.until) return;
+    G.order = null;
+    addLog(`The party in ${o.city} went ahead without you. The order for ${o.qty}x ${o.item} is off.`, 'warn');
+  }
+  const canFillOrder = () => !!G.order && G.city === G.order.city && G.day <= G.order.until && (G.stash[G.order.item] || 0) >= G.order.qty;
+  function fillOrder() {
+    const o = G.order;
+    if (!o) return;
+    if (!canFillOrder()) { addLog(`The party planner needs all ${o.qty}x ${o.item} in ${o.city} by day ${o.until}. Fewer won't do.`, 'bad'); return; }
+    sellUnits(o.item, o.qty, o.pay);
+    G.order = null;
+    addLog(`Party order delivered in ${o.city}: ${o.qty}x ${o.item} @ ${fmt(o.pay)} each (${fmt(o.qty * o.pay)}).`, 'good');
+    renderAll();
+  }
+  function renderOrder() {
+    const el = document.getElementById('orderLine'), o = G.order;
+    el.classList.toggle('hidden', !o);
+    if (!o) { el.innerHTML = ''; return; }
+    const left = o.until - G.day, have = G.stash[o.item] || 0;
+    const due  = left <= 0 ? 'due today' : left === 1 ? '1 day left' : left + ' days left';
+    el.innerHTML = `<span>🎉 <strong>PARTY ORDER</strong> ${o.qty}x ${esc(o.item)} to ${esc(o.city)} @ ${fmt(o.pay)} ea. · ${due} · you have ${have}</span>` +
+      (canFillOrder() ? '<button class="qty-btn" onclick="fillOrder()" style="border-color:#3a5a2a;color:var(--green)">FILL ORDER</button>' : '');
+  }
+
   /* ─── HEADLINE EFFECTS ─── */
   function applyHeadline() {
     const hl = HEADLINES[rnd(0, HEADLINES.length - 1)];
@@ -1615,6 +1669,8 @@
       }
     }
     if (!freeTrip && G.day > lateDay()) maybeLateEvent();
+    expireOrder();
+    if (!freeTrip) maybeOrder();
     if (!G.shown3DayWarning && G.day >= G.maxDays - 3) {   // the counter reads "3 days left"
       G.shown3DayWarning = true;
       showEvent('3 DAYS LEFT!', 'Time is running out! Start selling your candy and pay back your parents before the last day.');
@@ -1938,6 +1994,8 @@
     statNums.forEach(k => { if (st[k] === undefined) st[k] = 0; });
     if (st.best === undefined) st.best = null;
     if (st.best !== null && !(isObj(st.best) && items.has(st.best.drug) && isNum(st.best.qty) && isNum(st.best.profit))) return null;
+    const o = s.order, posInt = v => Number.isInteger(v) && v > 0; // a bad or missing order is dropped, not the save
+    if (!(isObj(o) && items.has(o.item) && places.has(o.city) && ['qty', 'pay', 'until'].every(k => posInt(o[k])))) s.order = null;
     const fs = s.pendingFireSale;
     if (fs !== null && fs !== undefined && !(isObj(fs) && items.has(fs.drug) && isNum(fs.qty) && isNum(fs.price))) return null;
     return s;
@@ -2167,6 +2225,7 @@
     document.getElementById('upgradeStatus').textContent = badges.length ? 'Owned: ' + badges.join(' · ') : '';
 
     renderMarket();
+    renderOrder();
     renderStash();
     renderShop();
     renderCities();

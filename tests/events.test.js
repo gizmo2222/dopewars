@@ -918,3 +918,145 @@ for (const name of GAMES) {
     assert.equal(Object.keys(g.json('G.prices')).length, 7);
   });
 }
+
+// ── Bulk / party orders (B10) ──────────────────────────────────────────────────────────────────
+const ORDER_TITLE = { dopewars: 'BULK ORDER', candywars: 'PARTY ORDER' };
+
+for (const name of GAMES) {
+  // A game on day 5 of 30 with 100 carry and an order for the cheapest item open in the current city.
+  const withOrder = (fields = {}) => {
+    const g = fresh(name, { day: 5, maxDays: 30, coat: 100 });
+    g.run('var __cheap = DRUGS.slice().sort((a, b) => a.base - b.base)[0].name;');
+    g.ctx.__o = { qty: 50, pay: 100, until: 7, ...fields };
+    g.run('G.order = { item: __cheap, city: G.city, ...__o }; G.stash = {}; G.avgCost = {}; G.cash = 1000;');
+    return g;
+  };
+
+  test(`${name}: a bulk order names a cheap item, another city, a qty near carry and a day 3-5 out`, () => {
+    const g = fresh(name, { day: 5, maxDays: 30, coat: 100 });
+    g.rig([0.01]);
+    g.run('maybeOrder()');
+    const o = g.json('G.order');
+    const cheap = g.json('DRUGS.slice().sort((a, b) => a.base - b.base).slice(0, 3).map(d => d.name)');
+    const base = g.run(`DRUGS.find(d => d.name === ${JSON.stringify(o.item)}).base`);
+    const top = g.run('Math.max(...DRUGS.map(d => d.base))');
+    assert.ok(cheap.includes(o.item), o.item);
+    assert.notEqual(o.city, g.run('G.city'));
+    assert.ok(g.json('CITIES.map(c => c.name)').includes(o.city));
+    assert.ok(o.qty >= 60 && o.qty <= 80, String(o.qty));
+    assert.ok(o.pay >= Math.max(3 * base, top / 40) * 0.9 - 1 && o.pay > 2 * base, String(o.pay));
+    assert.ok(o.until >= 8 && o.until <= 10, String(o.until));
+    for (const k of ['qty', 'pay', 'until']) assert.ok(Number.isInteger(o[k]) && o[k] > 0);
+    assert.equal(g.el('eventTitle').textContent, ORDER_TITLE[name]);
+    assert.equal(g.hidden('orderLine'), true); // drawn on the next render
+    g.run('dismissEvent()');
+    assert.equal(g.hidden('orderLine'), false);
+    assert.match(g.el('orderLine').innerHTML, new RegExp(`${o.qty}x ${o.item}`));
+  });
+
+  test(`${name}: no bulk order before day 3, in the last 3 days, or while one is open`, () => {
+    for (const day of [2, 28, 30]) {
+      const g = fresh(name, { day, maxDays: 30 });
+      g.rig([0.01]);
+      g.run('maybeOrder()');
+      assert.equal(g.run('G.order'), null, 'day ' + day);
+    }
+    const g = withOrder();
+    const before = g.run('JSON.stringify(G.order)');
+    g.rig([0.01]);
+    g.run('maybeOrder()');
+    assert.equal(g.run('JSON.stringify(G.order)'), before);
+    // the order day never runs past the last day
+    const late = fresh(name, { day: 27, maxDays: 30 });
+    late.rig([0.01, 0, 0, 0, 0, 0.99]);
+    late.run('maybeOrder()');
+    assert.equal(late.run('G.order.until'), 30);
+  });
+
+  test(`${name}: filling an order pays qty x pay, removes the stock and records the sale`, () => {
+    const g = withOrder();
+    g.run('G.stash[__cheap] = 60; G.avgCost[__cheap] = 10; renderAll();');
+    assert.match(g.el('orderLine').innerHTML, /FILL ORDER/);
+    g.run('fillOrder()');
+    assert.equal(g.run('G.cash'), 1000 + 50 * 100);
+    assert.equal(g.run('G.stash[__cheap]'), 10);
+    assert.equal(g.run('G.order'), null);
+    assert.equal(g.run('G.stats.profit[__cheap]'), 50 * 90);
+    assert.deepEqual(g.json('G.stats.best'), { drug: g.run('__cheap'), qty: 50, profit: 4500 });
+    assert.equal(g.hidden('orderLine'), true);
+    // exactly qty: the item leaves the stash
+    const h = withOrder();
+    h.run('G.stash[__cheap] = 50; G.avgCost[__cheap] = 10; fillOrder();');
+    assert.equal(h.run('__cheap in G.stash'), false);
+  });
+
+  test(`${name}: an order cannot be filled short, in the wrong city or after its day`, () => {
+    const cases = [
+      g => g.run('G.stash[__cheap] = 49'),
+      g => g.run('G.stash[__cheap] = 60; G.city = CITIES.find(c => c.name !== G.city).name'),
+      g => g.run('G.stash[__cheap] = 60; G.day = 8'),
+    ];
+    for (const set of cases) {
+      const g = withOrder();
+      set(g);
+      g.run('renderAll()');
+      assert.doesNotMatch(g.el('orderLine').innerHTML, /FILL ORDER/);
+      const stash = g.run('G.stash[__cheap]');
+      g.run('fillOrder()');
+      assert.equal(g.run('G.cash'), 1000);
+      assert.equal(g.run('G.stash[__cheap]'), stash);
+      assert.notEqual(g.run('G.order'), null);
+      assert.match(g.topClass(), /\bbad\b/);
+    }
+  });
+
+  test(`${name}: an order expires with a log line once its day has passed`, () => {
+    const g = withOrder({ until: 27 });
+    g.run('G.day = 27; G.stash[__cheap] = 60;');
+    const other = g.run('CITIES.find(c => c.name !== G.city).name');
+    g.run(`travel(${JSON.stringify(other)})`);
+    assert.equal(g.run('G.day'), 28);
+    assert.equal(g.run('G.order'), null);
+    assert.ok(g.logLines().some(l => l.includes('50x ' + g.run('__cheap'))), g.logLines().slice(0, 5).join(' | '));
+    // still open on its last day
+    const h = withOrder({ until: 6 });
+    h.run(`travel(${JSON.stringify(other)})`);
+    assert.equal(h.run('G.day'), 6);
+    assert.notEqual(h.run('G.order'), null);
+  });
+
+  test(`${name}: a save with a bad order resumes with the order dropped and the rest kept`, () => {
+    const g = withOrder();
+    g.run('G.cash = 4321; saveGame();');
+    const save = JSON.parse(g.localStorage.getItem(name + '_game'));
+    const good = save.order;
+    const XSS = '<img src=x onerror=alert(1)>';
+    const bad = [{ ...good, item: XSS }, { ...good, city: XSS }, { ...good, qty: -1 }, { ...good, pay: 'x' },
+      { ...good, until: 1.5 }, { ...good, qty: Infinity }, 'order', [1, 2]];
+    for (const order of bad) {
+      const h = newGame(name, { events: 0 });
+      h.localStorage.setItem(name + '_game', JSON.stringify({ ...save, order }));
+      assert.ok(h.run('loadSavedGame()'), JSON.stringify(order));
+      assert.equal(h.run('G.order'), null, JSON.stringify(order));
+      assert.equal(h.run('G.cash'), 4321);
+    }
+    const h = newGame(name, { events: 0 });
+    h.localStorage.setItem(name + '_game', JSON.stringify(save));
+    assert.ok(h.run('loadSavedGame()'));
+    assert.deepEqual(JSON.parse(h.run('JSON.stringify(G.order)')), good);
+  });
+
+  test(`${name}: an old save with no order field resumes with no order`, () => {
+    const g = fresh(name, { day: 5, maxDays: 30 });
+    g.run('G.cash = 1234; saveGame();');
+    const save = JSON.parse(g.localStorage.getItem(name + '_game'));
+    delete save.order;
+    const h = newGame(name, { events: 0 });
+    h.localStorage.setItem(name + '_game', JSON.stringify(save));
+    assert.ok(h.run('loadSavedGame()'));
+    assert.equal(h.run('G.order'), null);
+    assert.equal(h.run('G.cash'), 1234);
+    h.run('renderAll()');
+    assert.equal(h.hidden('orderLine'), true);
+  });
+}

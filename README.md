@@ -56,6 +56,8 @@ Each location has a specialty item (shown as ★) that is always available, pric
 
 Every time you travel there's a chance something happens — inspections, price surges, shortages, theft, found stashes, debt collector visits, and tips. The Protection upgrade mitigates inspections and theft. Paying off your debt stops collector visits.
 
+From day 3 (never in the last three days) a **Bulk Order / Party Order** can come in: a buyer in another location wants a large amount (60-80% of your carry) of one of the three cheapest items by a set day, 3-5 days out, at a fixed price well above market. Arrive in time holding the full amount and press FILL ORDER on the line above the market; fewer units pay nothing, and the order expires after its day. One order is open at a time.
+
 Debt collector visits are blocked before day 6. After day 15 they become increasingly frequent. In a 10- or
 15-day game the late game starts halfway instead: after day 5 or day 7.
 
