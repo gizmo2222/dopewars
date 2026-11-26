@@ -78,7 +78,7 @@ const CHECKS = `(() => {
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const topOverlay = [...document.querySelectorAll('.overlay,.input-overlay,#gameOver')].filter(o => !o.classList.contains('hidden') && vis(o)).pop();
   const scope = topOverlay || document.body;
-  const btns = [...scope.querySelectorAll('button, [onclick], input, select, a')].filter(vis);
+  const btns = [...scope.querySelectorAll('button, [data-act], input, select, a')].filter(vis);
   const small = btns.filter(b => { const r = b.getBoundingClientRect(); return r.height < 32 || r.width < 32; })
     .map(b => (b.id || b.className || b.tagName) + ' ' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height) + ' "' + (b.textContent || '').trim().slice(0, 20) + '"');
   const unnamed = btns.filter(b => b.tagName === 'BUTTON' && !(b.textContent.trim() || b.getAttribute('aria-label') || b.title)).length;

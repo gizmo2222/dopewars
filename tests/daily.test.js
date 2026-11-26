@@ -55,7 +55,7 @@ for (const name of GAMES) {
     const label = name === 'dopewars' ? 'Dope Wars' : 'Candy Wars';
     assert.match(text, new RegExp(`^${label} Daily Deal 2026-11-25\\n.+\\nNet worth \\$12,345\\n.+, 30 days$`));
     assert.doesNotMatch(text, /http|seed=/, 'no links in the share text');
-    g.run(g.el('copyShare').getAttribute('onclick'));
+    g.el('copyShare').click();
     assert.match(g.el('goShareMsg').textContent, /^Result selected/); // no clipboard in the test DOM
   });
 

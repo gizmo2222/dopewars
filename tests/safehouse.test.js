@@ -146,9 +146,9 @@ for (const name of GAMES) {
     const [a] = items(g);
     g.run(`G.stash = { '${a}': 4 }; G.avgCost = { '${a}': 9 }; renderAll()`);
     const btn = re => g.el('stashList').descendants().find(e => e.tagName && /button/i.test(e.tagName) && re.test(e.textContent.trim()));
-    g.run(btn(/^(STORE|HIDE)$/).attrs.onclick);
+    btn(/^(STORE|HIDE)$/).click();
     assert.equal(g.G.safehouse[a], 4);
-    g.run(btn(/^TAKE/).attrs.onclick);
+    btn(/^TAKE/).click();
     assert.equal(g.G.stash[a], 4);
     assert.equal(g.G.avgCost[a], 9);
   });

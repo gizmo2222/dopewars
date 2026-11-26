@@ -4,6 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
 const { loadGame, newGame, GAMES } = require('./harness');
 
 const noEvents = { events: 0 };
@@ -147,7 +150,75 @@ for (const name of GAMES) {
     const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
     assert.ok(m, 'CSP meta tag');
     assert.match(m[1], /default-src 'none'/);
-    assert.match(m[1], /script-src 'unsafe-inline';/);
     assert.ok(m.index < html.indexOf('fonts.googleapis.com/css2'), 'CSP comes before the font stylesheet');
   });
+
+  // B17: no inline handlers, so script-src allows only the one inline script, by its hash
+  test(`${name}: the CSP allows scripts only by the hash of the inline script`, () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', name + '.html'), 'utf8');
+    const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)[1];
+    const src = /script-src ([^;]+);/.exec(csp)[1];
+    assert.doesNotMatch(src, /unsafe-inline|unsafe-eval|https?:/);
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    assert.equal(scripts.length, 1, 'one inline script');
+    const lf = scripts[0][1].replace(/\r\n?/g, '\n'); // the browser hashes the parsed (LF) text
+    assert.equal(src, `'sha256-${crypto.createHash('sha256').update(lf, 'utf8').digest('base64')}'`);
+  });
+
+  test(`${name}: no inline event handler attribute anywhere, static or in a template string`, () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', name + '.html'), 'utf8');
+    const hits = html.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /[\s'"`]on[a-z]+\s*=\s*["'\\]/.test(l));
+    assert.deepEqual(hits.map(([n]) => n), []);
+    assert.doesNotMatch(html, /javascript:/i);
+  });
+
+  test(`${name}: every data-act names an entry in ACTIONS, and every ACTIONS entry is used`, () => {
+    const g = loadGame(name);
+    const html = fs.readFileSync(path.join(__dirname, '..', name + '.html'), 'utf8');
+    const used = new Set([...html.matchAll(/data-act="([^"]*)"/g)].map(m => m[1]));
+    const keys = g.run('Object.keys(ACTIONS)');
+    assert.ok(used.size > 40);
+    for (const a of used) assert.ok(keys.includes(a), `data-act="${a}" has no action`);
+    for (const k of keys) {
+      assert.ok(used.has(k), `ACTIONS.${k} is unused`);
+      assert.equal(g.run(`typeof ACTIONS.${k}`), 'function', k);
+    }
+  });
+
+  test(`${name}: the click delegate ignores unknown and disabled actions`, () => {
+    const g = newGame(name, noEvents);
+    const b = g.document.createElement('button');
+    g.document.body.appendChild(b);
+    b.setAttribute('data-act', 'constructor');
+    assert.doesNotThrow(() => b.click(), 'inherited names are not actions');
+    b.setAttribute('data-act', 'openHelp');
+    b.disabled = true;
+    b.click();
+    assert.ok(g.hidden('helpOverlay'), 'a disabled button does nothing');
+    b.disabled = false;
+    b.click();
+    assert.ok(!g.hidden('helpOverlay'), 'the delegate runs the named action');
+  });
 }
+
+// tools/csphash.js on scratch copies: --check fails on a stale hash, --dry-run writes nothing,
+// the default mode (run here through docmap.js) fixes it and changes nothing else.
+test('csphash: check, dry run and rewrite on scratch copies', () => {
+  const ROOT = path.join(__dirname, '..');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'csphash-'));
+  try {
+    for (const f of ['CLAUDE.md', 'dopewars.html', 'candywars.html']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+    const tool = (script, ...a) => execFileSync('node', [path.join(ROOT, 'tools', script), '--root', dir, ...a], { encoding: 'utf8', stdio: 'pipe' });
+    tool('csphash.js', '--check');
+    const p = path.join(dir, 'dopewars.html');
+    const edited = fs.readFileSync(p, 'utf8').replace('<script>\r\n', '<script>\r\n  // edited\r\n');
+    fs.writeFileSync(p, edited);
+    assert.throws(() => tool('csphash.js', '--check'), 'stale hash fails --check');
+    assert.match(tool('csphash.js', '--dry-run'), /dopewars\.html: would set/);
+    assert.equal(fs.readFileSync(p, 'utf8'), edited, 'dry run writes nothing');
+    tool('docmap.js');
+    tool('csphash.js', '--check');
+    const noHash = s => s.replace(/'sha256-[^']+'/, '');
+    assert.equal(noHash(fs.readFileSync(p, 'utf8')), noHash(edited), 'only the hash changed');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

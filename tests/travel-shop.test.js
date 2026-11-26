@@ -664,9 +664,9 @@ for (const name of GAMES) {
     });
     ['gun', 'burner', 'car', 'supplier', 'safehouse'].forEach((id, i) => {
       assert.ok(r[i].innerHTML.includes(UPG[name][id][0]));
-      assert.ok(r[i].innerHTML.includes(`buyUpgrade('${id}')`));
+      assert.ok(r[i].innerHTML.includes(`data-act="buyUpgrade" data-arg="${id}"`));
     });
-    assert.ok(r[5].innerHTML.includes('buyCoatUpgrade()'));
+    assert.ok(r[5].innerHTML.includes('data-act="buyCoatUpgrade"'));
     g.call('renderShop');
     assert.equal(rows(g).length, 6, 'rendering again replaces the rows');
   });

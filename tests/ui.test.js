@@ -448,7 +448,7 @@ for (const name of GAMES) {
     assert.equal(btn().disabled, true, 'no space');
     g.run('G.coat = 1; renderMarket()');
     assert.equal(btn().disabled, false, 'one space');
-    assert.match(btn().attrs.onclick, /supplierBuy\(/);
+    assert.equal(btn().dataset.act, 'supplierBuy');
   });
 
   // ---------- renderStash ----------
@@ -610,7 +610,7 @@ for (const name of GAMES) {
     const n = g.run('CITIES.length');
     assert.equal(grid.children.length, n + 1);
     for (let i = 0; i < n; i++) assert.ok(!grid.children[i].onclick, 'travel disabled');
-    assert.match(grid.children[n].innerHTML, /confirmEndGame\(\)/);
+    assert.match(grid.children[n].innerHTML, /data-act="confirmEndGame"/);
     assert.match(grid.children[n].textContent, /END GAME/);
     assert.equal(g.run('G.shownEndGamePopup'), true);
     assert.equal(g.pendingTimers(), 1);
@@ -1002,7 +1002,7 @@ for (const name of GAMES) {
     const g = newGame(name, noEvents);
     const btns = g.document.querySelectorAll('#helpOverlay button').filter(b => /GOT IT/.test(b.textContent));
     assert.equal(btns.length, 2);
-    assert.ok(btns.every(b => b.attrs.onclick === 'closeHelp()'));
+    assert.ok(btns.every(b => b.dataset.act === 'closeHelp'));
   });
 
   test(`${name}: disabled BUY and MAX say why`, () => {
