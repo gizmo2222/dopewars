@@ -60,6 +60,7 @@ const SCREENS = {
   firesale:     [START + 'leFireSale();', false],
   safehouse:    [START + "if (typeof openSafehouse === 'function') { G.hasSafehouse = true; G.stash[DRUGS[0].name] = 20; openSafehouse(); } else { throw new Error('skip'); }", false],
   input:        [START + "openInput('deposit', 'Deposit how much?');", false],
+  'input-borrow': [START + "openInput('borrow', 'Borrow how much?');", false],
   borrow:       [START + 'G.day = 5; openBorrow();', false],
   help:         [START + 'openHelp();', false],
   'scores-empty': [START + 'openHighScores();', false],

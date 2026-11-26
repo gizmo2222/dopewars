@@ -32,7 +32,7 @@ You start with some cash, a debt, and 30 days to make your fortune. Your final s
 - **Bank / Piggy Bank** — safe storage; deposit here to protect it
 - **Debt** — compounds daily; ignore it and it will bury you
 
-Click the **Cash** or **Debt** labels in the Finances panel to deposit, withdraw, borrow, or repay. From day 3 you can borrow more, up to $10,000 a day; it adds to your debt and earns interest.
+Click the **Cash** or **Debt** labels in the Finances panel to deposit, withdraw, borrow, or repay. From day 3 you can borrow more, up to $10,000 a day; it adds to your debt and earns interest. Under the debt figure you see what it grows to by the last day if you never pay it down, and the borrow and repay boxes show that figure for the amount you type.
 
 ### Upgrades
 

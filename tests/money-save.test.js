@@ -16,7 +16,7 @@ const TEXT = {
     wd: a => `Withdrew ${a}.`,
     paid: (a, r) => `Paid ${a} on debt. Remaining: ${r}.`,
     cleared: 'DEBT CLEARED! You are free!',
-    borrowed: (a, t, r) => `Borrowed ${a} from the loan shark. Total debt: ${t}. Remaining today: ${r}.`,
+    borrowed: (a, t, r, p) => `Borrowed ${a} from the loan shark. Total debt: ${t}. Remaining today: ${r}.${p ? ` At this rate you owe ${p} on day 30.` : ''}`,
     noMore: "Loan shark won't lend any more today.",
     noCash: 'No cash to pay debt with.',
     bankEmpty: 'Nothing in the bank to withdraw.',
@@ -33,7 +33,7 @@ const TEXT = {
     wd: a => `Took ${a} from your piggy bank.`,
     paid: (a, r) => `Paid ${a} back to your parents. Still owe: ${r}.`,
     cleared: 'DEBT CLEARED! You paid it all back!',
-    borrowed: (a, t, r) => `Got ${a} advance from parents. Total owed: ${t}. Can borrow more today: ${r}.`,
+    borrowed: (a, t, r, p) => `Got ${a} advance from parents. Total owed: ${t}. Can borrow more today: ${r}.${p ? ` At this rate you owe ${p} on day 30.` : ''}`,
     noMore: "Your parents won't advance any more today.",
     noCash: 'Not enough coins to pay your parents.',
     bankEmpty: 'Your piggy bank is empty.',
@@ -241,7 +241,7 @@ for (const name of GAMES) {
     assert.equal(g.run('G.cash'), 2100);
     assert.equal(g.run('G.debt'), 3000);
     assert.equal(g.run('G.borrowedToday'), 2000);
-    assert.equal(first(g), T.borrowed('$2,000', '$3,000', '$8,000'));
+    assert.equal(first(g), T.borrowed('$2,000', '$3,000', '$8,000', '$47,585'));
   });
 
   test(`${name}: borrow is capped at 10,000 a day across several loans`, () => {
@@ -251,7 +251,7 @@ for (const name of GAMES) {
     assert.equal(g.run('G.cash'), 3000);
     assert.equal(g.run('G.debt'), 3000);
     assert.equal(g.run('G.borrowedToday'), 10000);
-    assert.equal(first(g), T.borrowed('$3,000', '$3,000', '$0'));
+    assert.equal(first(g), T.borrowed('$3,000', '$3,000', '$0', '$47,585'));
   });
 
   test(`${name}: borrow after the daily limit is refused`, () => {
@@ -641,6 +641,41 @@ for (const name of GAMES) {
     const loc = g.run('themeOf(SETTINGS.theme).location');
     assert.equal(g.el('highScoreCaption').textContent, `${loc} · MEDIUM`);
     assert.equal(scoresOf(g)[0].title, g.el('goTitle').textContent);
+  });
+
+  // ---- B3: debt projection and borrow warning ----
+  test(`${name}: the debt projection matches what travelling to the last day really charges`, () => {
+    const g = newGame(name, { ...noEvents, days: 6, debt: 1234, interest: 1.15 });
+    const p = g.run('projectDebt(G.debt)');
+    for (let i = 0; i < 5; i++) g.run('travel(CITIES.find(c => c.name !== G.city).name)');
+    assert.equal(g.run('G.day'), 6);
+    assert.equal(g.run('G.debt'), p);
+    assert.equal(g.run('projectDebt(G.debt)'), p, 'no trips left on the last day');
+  });
+
+  test(`${name}: the debt stat shows where the debt is heading, and nothing once it is paid or on the last day`, () => {
+    const g = newGame(name, { ...noEvents, days: 30, debt: 1000, interest: 1.1 });
+    g.run('renderAll()');
+    const want = g.run('fmt(projectDebt(1000))');
+    assert.equal(g.el('debtProjection').textContent, `${want} by day 30`);
+    g.run('G.debt = 0; renderAll()');
+    assert.equal(g.el('debtProjection').textContent, '');
+    g.run('G.debt = 1000; G.day = G.maxDays; renderAll()');
+    assert.equal(g.el('debtProjection').textContent, '');
+  });
+
+  test(`${name}: the borrow and repay dialogs warn what the debt grows to as you type`, () => {
+    const g = newGame(name, { ...noEvents, days: 30, debt: 1000, interest: 1.1 });
+    g.run('G.cash = 5000; G.borrowedToday = 0; openInput("borrow", "x")');
+    assert.equal(g.el('inputHint').textContent, `At this rate you owe ${g.run('fmt(projectDebt(1000))')} on day 30.`);
+    const type = v => { g.el('inputField').value = v; g.el('inputField').dispatchEvent({ type: 'input' }); return g.el('inputHint').textContent; };
+    assert.equal(type('2000'), `At this rate you owe ${g.run('fmt(projectDebt(3000))')} on day 30.`);
+    assert.equal(type('99999'), `At this rate you owe ${g.run('fmt(projectDebt(11000))')} on day 30.`, 'capped at the daily limit');
+    g.run('closeInput(); openInput("loan", "x")');
+    assert.equal(type('400'), `At this rate you owe ${g.run('fmt(projectDebt(600))')} on day 30.`);
+    assert.equal(type('1000'), 'That clears your debt.');
+    g.run('closeInput(); openInput("deposit", "x")');
+    assert.equal(type('100'), '');
   });
 
   // ---- B2: end-of-game report card ----
