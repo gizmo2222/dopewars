@@ -1,8 +1,8 @@
 'use strict';
 // Minimal DOM for running the games' inline scripts under node:vm. Parses real HTML (including
 // innerHTML assignments) into a tree and supports the selectors the games use: tag, #id, .class,
-// [attr], compound (.a.b) and descendant ("#x .y"). Not a browser: no layout, no CSS, no events
-// beyond addEventListener/dispatch for tests that need them.
+// [attr], compound (.a.b) and descendant ("#x .y"). Not a browser: no layout, no CSS; events are
+// addEventListener/dispatch with bubbling to the document (no capture phase, no default actions).
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
@@ -91,9 +91,25 @@ class Element {
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
   removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter(f => f !== fn); }
-  dispatchEvent(ev) { ev.target = ev.target || this; (this.listeners[ev.type] || []).forEach(f => f(ev)); return true; }
-  click() { this.dispatchEvent({ type: 'click' }); if (typeof this.onclick === 'function') this.onclick({ type: 'click', target: this }); }
-  focus() { if (this.ownerDocument) this.ownerDocument.activeElement = this; }
+  // Events bubble up parentNode to the document, as in a browser, so delegated listeners see them.
+  // An `onclick` property runs as the element's own click listener; stopPropagation ends the walk.
+  dispatchEvent(ev) {
+    ev.target = ev.target || this;
+    let stopped = false;
+    ev.stopPropagation = () => { stopped = true; };
+    let e = this, top = this;
+    while (e && !stopped) {
+      ev.currentTarget = e;
+      (e.listeners[ev.type] || []).slice().forEach(f => f(ev));
+      if (ev.type === 'click' && typeof e.onclick === 'function') e.onclick(ev);
+      top = e; e = e.parentNode;
+    }
+    const doc = this.ownerDocument;
+    if (!stopped && doc && top === doc.documentElement) doc.dispatchEvent(ev);
+    return true;
+  }
+  click() { this.dispatchEvent({ type: 'click' }); }
+  focus() { if (this.ownerDocument) this.ownerDocument.activeElement = this; this.dispatchEvent({ type: 'focusin' }); }
   blur() {}
   select() {}
   scrollIntoView() {}
@@ -194,7 +210,7 @@ class Document {
   createTextNode(t) { return new Text(t); }
   addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
   removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter(f => f !== fn); }
-  dispatchEvent(ev) { (this.listeners[ev.type] || []).forEach(f => f(ev)); return true; }
+  dispatchEvent(ev) { ev.currentTarget = this; (this.listeners[ev.type] || []).slice().forEach(f => f(ev)); return true; }
 }
 
 class Storage {

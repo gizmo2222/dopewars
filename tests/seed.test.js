@@ -125,8 +125,8 @@ for (const name of GAMES) {
     g.run('endGame()');
     assert.equal(g.el('goSeedNum').textContent, String(seed));
     assert.equal(g.el('goSeedLink').value, `http://localhost:8080/${name}.html?seed=${seed}`);
-    assert.match(g.el('replaySeed').getAttribute('onclick'), /startSeeded\(G\.seed\)/);
-    g.run(g.el('replaySeed').getAttribute('onclick'));
+    assert.equal(g.el('replaySeed').dataset.act, 'replaySeed');
+    g.el('replaySeed').click();
     assert.equal(g.G.seed, seed);
     assert.equal(g.G.day, 1);
     assert.equal(snap(g), start);

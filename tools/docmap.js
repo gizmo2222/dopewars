@@ -1,6 +1,7 @@
 'use strict';
 // Refreshes the line ranges in the CLAUDE.md doc map from the two game files.
 //   node tools/docmap.js [--root <dir>] [--dry-run]
+// It also runs tools/csphash.js, so the CSP script hash follows every edit to the inline script.
 // Each table row's start is found from its first key symbol (a function, const/let, or #id),
 // backed up to a section comment just above it; a row ends where the next row starts. The CSS row
 // spans <style>..</style>; the last row ends just before </script>. Exits 1 if a symbol is missing.
@@ -75,6 +76,8 @@ function main(argv) {
   const arg = n => { const i = argv.indexOf('--' + n); return i >= 0 ? argv[i + 1] : undefined; };
   const root = arg('root') || path.join(__dirname, '..');
   const dry = argv.includes('--dry-run');
+  const csp = require('./csphash.js').main(['--root', root, '--quiet'].concat(dry ? ['--dry-run'] : []));
+  if (csp) return csp;
   const mdPath = path.join(root, 'CLAUDE.md');
   const md = fs.readFileSync(mdPath, 'utf8');
   const sources = {};

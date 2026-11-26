@@ -191,12 +191,21 @@ for (const name of GAMES) {
     assert.equal(g.logLines()[0], 'No debt to pay.');
   });
 
-  // 14. tray clicks do not bubble
-  test(`${name}: every stat tray stops click propagation`, () => {
-    const g = loadGame(name);
+  // 14. a click inside a stat tray runs its own button and does not reach the tray toggle (B17:
+  // the delegate acts on the nearest data-act, and a tray button closes its tray first)
+  test(`${name}: a stat tray button closes its tray and does not re-toggle it`, () => {
+    const g = newGame(name, noEvents);
     const trays = g.document.querySelectorAll('.stat-tray');
     assert.ok(trays.length >= 2);
-    for (const t of trays) assert.match(t.attrs.onclick || '', /stopPropagation/);
+    for (const t of trays) assert.equal(t.closest('[data-act]'), null, 'no action above the tray');
+    g.el('toggle-cash').click();
+    assert.ok(g.el('tray-cash').classList.contains('visible'));
+    g.el('tray-cash').click(); // tray padding: nothing happens
+    assert.ok(g.el('tray-cash').classList.contains('visible'));
+    g.run('G.bank = 50');
+    g.el('tray-cash').querySelector('[data-act="withdrawAll"]').click();
+    assert.ok(!g.el('tray-cash').classList.contains('visible'), 'tray closed');
+    assert.equal(g.G.bank, 0, 'withdraw all ran');
   });
 
   // 16. (phase 7) the amount dialog refuses impossible actions instead of logging a $0 success
@@ -240,7 +249,9 @@ for (const name of GAMES) {
   test(`${name}: the END GAME button calls confirmEndGame`, () => {
     const g = newGame(name, noEvents);
     g.run('G.day = G.maxDays; renderAll()');
-    assert.match(g.el('cityGrid').innerHTML, /onclick="confirmEndGame\(\)"/);
+    assert.match(g.el('cityGrid').innerHTML, /data-act="confirmEndGame"/);
+    g.el('cityGrid').querySelector('[data-act]').click();
+    assert.ok(!g.hidden('gameOver'), 'END GAME ended the game');
   });
 
   // 16. a save without the optional day counters resumes with 0s, not NaN (land: findings phase 5)

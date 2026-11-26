@@ -123,7 +123,7 @@ finds any of them if these drift.
 | Achievements | 2294-2351 | 2299-2356 | `ACHIEVEMENTS`, `cleanAchievements`, `loadAchievements`, `unlockAchievements`, `achievementBlock`, `renderAchievements`; keys `dopewars_achievements` / `candywars_achievements` |
 | Game over | 2352-2411 | 2357-2416 | `titleTiers`, `endGame` |
 | Log, render | 2412-2600 | 2417-2604 | `addLog` (`'bad'` also toasts), `renderAll`, `syncTopSections`, `renderMarket`, `renderStash`, `renderCities` |
-| Trays, keyboard, start-up | 2601-2640 | 2605-2644 | `closeTray`, `toggleTray`, keydown handler, start block |
+| Trays, keyboard, start-up | 2601-2669 | 2605-2673 | `closeTray`, `toggleTray`, keydown handler, start block |
 
 ## Conventions
 
@@ -133,8 +133,12 @@ finds any of them if these drift.
 - Saved data is untrusted: `loadSavedGame` resumes a save only if `cleanSave` and `cleanSettings` pass
   (theme item and city names only, finite numbers), and `loadScores` drops malformed entries. Any new
   saved field needs a check there, and saved text reaching `innerHTML` goes through `esc`.
-- Each file has a CSP `<meta>` (inline script and styles, Google Fonts only); a new external resource
+- Each file has a CSP `<meta>` (inline styles, Google Fonts only); a new external resource
   must be added to it.
+- The CSP allows the one inline `<script>` only by its sha256 hash, so no inline `on...=` handlers:
+  a button names its action in `data-act` (arguments in `data-arg` / `data-arg2`, data through `esc`)
+  and one click delegate calls it from the `ACTIONS` list. Any script edit changes the hash;
+  `node tools\docmap.js` rewrites it (`tools\csphash.ps1 -Check` only checks).
 - Overhaul: progress in `docs/overhaul-state.md`, results and the top ten next steps in
   `docs/overhaul-summary.md`, deferred items in `docs/overhaul-findings.md`, ranked features in
   `docs/research.md`.
