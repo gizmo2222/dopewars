@@ -140,7 +140,7 @@
       width: 40px;
       text-align: center;
       background: var(--bg);
-      border: 1px solid var(--border);
+      border: 1px solid var(--muted);
       color: var(--text);
       font-family: 'Nunito', sans-serif;
       font-size: 18px;
@@ -309,6 +309,19 @@
       text-align: center;
     }
     .go-title { font-family: 'Fredoka One', cursive; font-size: 52px; color: var(--accent); line-height: 1; margin-bottom: 10px; }
+    .gameover.loss .go-title { color: var(--red); }
+    .gameover.loss .go-box { border-color: var(--red); }
+    #highScoreTable { text-align: left; }
+    .hs-current { background: var(--bg3); box-shadow: inset 3px 0 0 var(--accent); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .help-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .help-top .modal-title { margin-bottom: 0 !important; }
+    .help-top .modal-ok { flex: none; width: auto; margin: 0; padding: 6px 14px; font-size: 16px; }
+    .drug-why-btn { color: var(--accent2); }
+    .stat-toggle .stat-label { white-space: nowrap; }
+    .drug-row > div:first-child { min-width: 0; }
+    .drug-row > div:first-child .drug-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 900px) { .drug-row > div:first-child .drug-name { font-size: 15px; letter-spacing: -0.2px; } .drug-row > div:first-child .drug-alias { font-size: 13px; } }
     .go-score { font-size: 13px; line-height: 2; margin-bottom: 24px; color: var(--text); }
     .go-score strong { color: var(--accent); font-size: 16px; }
     .go-seed { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
@@ -427,13 +440,13 @@
 <!-- HEADER -->
 <div class="header">
   <div>
-    <h1>🍬 CANDY WARS</h1>
+    <h1><span aria-hidden="true">🍬</span> CANDY WARS</h1>
     <div class="header-sub" id="headerSub">THE NEIGHBORHOOD &bull; THIS SUMMER</div>
   </div>
   <div style="display:flex;align-items:center;gap:12px">
-    <button class="action-btn" onclick="openHighScores()">🏆 SCORES</button>
+    <button class="action-btn" onclick="openHighScores()"><span aria-hidden="true">🏆</span> SCORES</button>
     <button class="action-btn" onclick="openHelp()">? HELP</button>
-    <button class="action-btn" onclick="openSettings()">⚙ SETTINGS</button>
+    <button class="action-btn" onclick="openSettings()"><span aria-hidden="true">⚙</span> SETTINGS</button>
     <div style="text-align:right">
       <div style="font-size:11px;color:var(--muted)">DAY</div>
       <div style="font-family:'Fredoka One',cursive;font-size:32px;color:var(--accent);line-height:1" id="dayDisplay">1</div>
@@ -453,7 +466,7 @@
     </div>
 
     <hr class="div">
-    <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Today's Prices<button class="qty-btn" id="priceBookBtn" style="display:none;font-size:13px;padding:6px 10px;min-height:36px;letter-spacing:1px" aria-label="Open your price notes" onclick="openPriceBook()">📒 PRICE NOTES</button></div>
+    <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Today's Prices<button class="qty-btn" id="priceBookBtn" style="display:none;font-size:13px;padding:6px 10px;min-height:36px;letter-spacing:1px" aria-label="Open your price notes" onclick="openPriceBook()"><span aria-hidden="true">📒</span> PRICE NOTES</button></div>
     <div id="orderLine" class="order-line hidden"></div>
     <div id="marketList"></div>
   </div>
@@ -466,7 +479,7 @@
       <div class="stats-bar">
         <div class="stat stat-clickable">
           <button type="button" class="stat-toggle" id="toggle-cash" aria-expanded="false" aria-controls="tray-cash" onclick="toggleTray('cash')">
-            <span class="stat-label">Coins <span class="stat-hint">▾</span></span>
+            <span class="stat-label">Coins <span class="stat-hint" aria-hidden="true">▾</span></span>
             <span class="stat-val" id="cashDisplay">$2,000</span>
           </button>
           <div class="stat-tray" id="tray-cash" onclick="event.stopPropagation()">
@@ -478,7 +491,7 @@
         <div class="stat"><div class="stat-label">Piggy Bank</div><div class="stat-val" id="bankDisplay">$0</div></div>
         <div class="stat stat-clickable">
           <button type="button" class="stat-toggle" id="toggle-debt" aria-expanded="false" aria-controls="tray-debt" onclick="toggleTray('debt')">
-            <span class="stat-label">Owe Parents <span class="stat-hint">▾</span></span>
+            <span class="stat-label">Owe Parents <span class="stat-hint" aria-hidden="true">▾</span></span>
             <span class="stat-val danger" id="debtDisplay">$5,000</span>
             <span class="stat-proj" id="debtProjection"></span>
           </button>
@@ -493,7 +506,7 @@
     </div>
 
     <hr class="div">
-    <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Your Bag<button class="qty-btn" id="safehouseBtn" style="display:none;font-size:13px;padding:6px 10px;min-height:36px;letter-spacing:1px" aria-label="Open the secret treehouse" onclick="openSafehouse()">🌳 TREEHOUSE</button></div>
+    <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Your Bag<button class="qty-btn" id="safehouseBtn" style="display:none;font-size:13px;padding:6px 10px;min-height:36px;letter-spacing:1px" aria-label="Open the secret treehouse" onclick="openSafehouse()"><span aria-hidden="true">🌳</span> TREEHOUSE</button></div>
     <div id="stashList" style="color:var(--muted)">Your bag is empty.</div>
 
     <hr class="div">
@@ -650,7 +663,7 @@
 <!-- HELP MODAL -->
 <div class="overlay hidden" id="helpOverlay">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="helpTitle" style="max-width:540px;text-align:left;max-height:90vh;overflow-y:auto">
-    <div id="helpTitle" class="modal-title" style="margin-bottom:14px">HOW TO PLAY</div>
+    <div class="help-top"><div id="helpTitle" class="modal-title">HOW TO PLAY</div><button class="modal-ok" id="helpCloseTop" onclick="closeHelp()">GOT IT</button></div>
 
     <div style="font-size:13px;line-height:1.9;color:var(--text)">
 
@@ -1012,6 +1025,7 @@
     document.getElementById('settingsCancelBtn').style.display = hasGame ? '' : 'none';
     selectTheme(SETTINGS.theme);
     SETTING_KEYS.forEach(k => syncSopt('set-' + k, SETTINGS[k]));
+    syncPreset();
   }
   function closeSettings() {
     document.getElementById('settingsOverlay').classList.add('hidden');
@@ -1021,7 +1035,7 @@
     document.getElementById('helpTiers').textContent = `CANDY TYCOON! over ${fmt(t1)}, SUGAR BARON over ${fmt(t2)}, SWEET SELLER over ${fmt(t3)}, SMALL TIMER above $0`;
     document.getElementById('helpRate').textContent = Math.round((SETTINGS.interest - 1) * 100) + '%/day';
     document.getElementById('helpBurner').textContent = UPGRADES.find(u => u.id === 'burner').label;
-    document.getElementById('helpUpgrades').innerHTML = UPGRADES.map(u => `${u.icon} <strong>${u.label} (${fmt(u.price)} base)</strong> — ${u.desc}`).join('<br>');
+    document.getElementById('helpUpgrades').innerHTML = UPGRADES.map(u => `<span aria-hidden="true">${u.icon}</span> <strong>${u.label} (${fmt(u.price)} base)</strong> — ${u.desc}`).join('<br>');
     document.getElementById('helpOverlay').classList.remove('hidden');
     document.getElementById('helpClose').focus();
   }
@@ -1070,9 +1084,8 @@
       group.querySelectorAll('.sopt').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
       btn.classList.add('active');
       btn.setAttribute('aria-pressed', 'true');
-      if (!btn.dataset.preset && !btn.dataset.theme) {
-        document.querySelectorAll('#set-difficulty .sopt').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
-      }
+      // re-highlight the difficulty preset that matches the settings (none for a custom mix)
+      if (!btn.dataset.preset && !btn.dataset.theme) syncPreset();
     });
   });
   const PRESETS = {
@@ -1080,6 +1093,16 @@
     medium: { days: 30,  cash: 2000, debt: 5000,  interest: 1.10, events: 0.38, coat: 100 },
     hard:   { days: 30,  cash: 1000, debt: 10000, interest: 1.15, events: 0.50, coat: 50  },
   };
+
+  // Highlight the preset whose values equal the settings now showing in the dialog; none when custom.
+  function syncPreset() {
+    const cur = {};
+    SETTING_KEYS.forEach(k => { const el = document.querySelector('#set-' + k + ' .sopt.active'); cur[k] = el ? parseFloat(el.dataset.val) : SETTINGS[k]; });
+    const name = presetOf(cur, SETTING_KEYS);
+    document.querySelectorAll('#set-difficulty .sopt').forEach(b =>
+      { const on = b.dataset.preset === name; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
+    );
+  }
 
   function applyPreset(name) {
     const p = PRESETS[name];
@@ -1693,7 +1716,7 @@
     if (!o) { el.innerHTML = ''; return; }
     const left = o.until - G.day, have = G.stash[o.item] || 0;
     const due  = left <= 0 ? 'due today' : left === 1 ? '1 day left' : left + ' days left';
-    el.innerHTML = `<span>🎉 <strong>PARTY ORDER</strong> ${o.qty}x ${esc(o.item)} to ${esc(o.city)} @ ${fmt(o.pay)} ea. · ${due} · you have ${have}</span>` +
+    el.innerHTML = `<span><span aria-hidden="true">🎉</span> <strong>PARTY ORDER</strong> ${o.qty}x ${esc(o.item)} to ${esc(o.city)} @ ${fmt(o.pay)} ea. · ${due} · you have ${have}</span>` +
       (canFillOrder() ? '<button class="qty-btn" onclick="fillOrder()" style="border-color:#3a5a2a;color:var(--green)">FILL ORDER</button>' : '');
   }
 
@@ -1862,7 +1885,7 @@
       row.className = 'drug-row';
       row.innerHTML = `
         <div>
-          <div class="drug-name">${u.icon} ${u.label}</div>
+          <div class="drug-name"><span aria-hidden="true">${u.icon}</span> ${u.label}</div>
           <div class="drug-avail">${u.desc}</div>
         </div>
         <div class="drug-price">${owned ? '—' : fmt(price)}</div>
@@ -1877,7 +1900,7 @@
     coatRow.className = 'drug-row';
     coatRow.innerHTML = `
       <div>
-        <div class="drug-name">🎒 Backpack Upgrade</div>
+        <div class="drug-name"><span aria-hidden="true">🎒</span> Backpack Upgrade</div>
         <div class="drug-avail">+30 bag space. Current: ${G.coat}. Price doubles each time.</div>
       </div>
       <div class="drug-price">${fmt(coatPrice)}</div>
@@ -2156,11 +2179,14 @@
     try { return cleanScores(JSON.parse(localStorage.getItem('candywars_scores') || '[]')); }
     catch(e) { return []; }
   }
+  const SCORE_ID = /^[a-z0-9-]{1,40}$/;
+  let lastScoreId = null; // id of the run just saved; never stored, so only this page load highlights it
   function cleanScores(raw) {
       return Array.isArray(raw) ? raw.filter(s => isObj(s) && ['net', 'days', 'cash', 'interest'].every(k => isNum(s[k])) &&
         (s.theme === undefined || Object.prototype.hasOwnProperty.call(THEMES, s.theme)) &&
         (s.diff === undefined || DIFFS.includes(s.diff)) &&
-        (s.title === undefined || TITLES.includes(s.title))) : [];
+        (s.title === undefined || TITLES.includes(s.title)))
+        .map(s => s.id === undefined || (typeof s.id === 'string' && SCORE_ID.test(s.id)) ? s : (({ id, ...rest }) => rest)(s)) : [];
   }
   // Scores are kept and shown per theme and difficulty (top 10 of each). Scores saved before that
   // have no theme or difficulty: they show under every theme, at the preset their settings match.
@@ -2182,7 +2208,9 @@
   }
   function saveScore(net, title) {
     const scores = loadScores();
+    lastScoreId = (Number(G.seed) || 0).toString(36) + '-' + Date.now().toString(36);
     scores.push({
+      id: lastScoreId,
       net,
       days:     SETTINGS.days,
       cash:     SETTINGS.cash,
@@ -2256,12 +2284,13 @@
     const el = document.getElementById(elId);
     if (!scores.length) { el.innerHTML = '<div style="color:var(--muted);font-size:13px">No scores yet.</div>'; return; }
     el.innerHTML = scores.map((s, i) => {
-      const rank  = i === 0 ? '👑' : `#${i + 1}`;
+      const rank  = i === 0 ? `<span role="img" aria-label="Rank 1">👑</span>` : `#${i + 1}`;
       const color = s.net > 0 ? 'var(--green)' : 'var(--red)';
       const interestPct = Math.round((s.interest - 1) * 100);
-      return `<div style="display:grid;grid-template-columns:28px 1fr auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px">
+      const cur = !!s.id && s.id === lastScoreId;
+      return `<div class="hs-row${cur ? ' hs-current' : ''}"${cur ? ' aria-current="true"' : ''} style="display:grid;grid-template-columns:28px 1fr auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px">
         <span style="font-size:14px">${rank}</span>
-        <span style="color:var(--muted)">${s.title ? esc(s.title) + ' · ' : ''}${s.days}d · $${s.cash.toLocaleString()} start · ${interestPct}% int · ${esc(s.date)}</span>
+        <span style="color:var(--muted)">${s.title ? esc(s.title) + ' · ' : ''}${s.days}d · $${s.cash.toLocaleString()} start · ${interestPct}% int · ${esc(s.date)}${cur ? ' (this run)' : ''}</span>
         <span style="color:${color};font-weight:bold">${s.net < 0 ? '-' : ''}${fmt(s.net)}</span>
       </div>`;
     }).join('');
@@ -2361,6 +2390,7 @@
     else if (net > 0)     { title = 'SMALL TIMER';     flavor = 'You made it — barely. Try harder next time!'; }
     else                  { title = 'BROKE KID';       flavor = "You owe your parents everything you had. Better luck next time!"; }
 
+    document.getElementById('gameOver').classList.toggle('loss', net <= 0);
     document.getElementById('goTitle').textContent = title;
     document.getElementById('goScore').innerHTML =
       `Coins on hand: ${fmt(G.cash)}<br>` +
@@ -2450,12 +2480,14 @@
       const prev  = G.prevPrices[d.name];
       const isHigh = price > d.base * 1.5;
       let trendHTML = '';
-      if (prev && price > prev) trendHTML = '<span class="trend trend-up">▲</span>';
-      else if (prev && price < prev) trendHTML = '<span class="trend trend-down">▼</span>';
+      if (prev && price > prev) trendHTML = '<span class="trend trend-up"><span aria-hidden="true">▲</span><span class="sr-only"> up</span></span>';
+      else if (prev && price < prev) trendHTML = '<span class="trend trend-down"><span aria-hidden="true">▼</span><span class="sr-only"> down</span></span>';
 
       const canAfford = G.cash >= price;
       const canBuy    = canAfford && hasSpace && avail > 0;
       const disabledAttr = canBuy ? '' : 'disabled';
+      const noBuy = canBuy || avail <= 0 ? '' : !hasSpace ? 'No room' : 'No coins';
+      const noBuyTitle = noBuy ? ` title="${noBuy}"` : '';
       const discountPrice = Math.round(price * 0.75);
       const canConnect = G.hasSupplier && !G.supplierUsedToday && !isBurned && hasSpace && G.cash >= discountPrice;
       const connectBtn = G.hasSupplier
@@ -2469,14 +2501,14 @@
       row.className = 'drug-row';
       row.innerHTML = `
         <div>
-          <div class="drug-name">${d.name} <span class="drug-alias">${d.street}</span></div>
-          <div class="drug-avail">${avail} available</div>
+          <div class="drug-name" title="${d.name} (${d.street})">${d.name} <span class="drug-alias">${d.street}</span></div>
+          <div class="drug-avail">${avail} available${noBuy ? ` · <span class="drug-why-btn">${noBuy}</span>` : ''}</div>
         </div>
         <div class="drug-price${isHigh ? ' high' : ''}">${fmt(price)}${trendHTML}</div>
         <div class="buy-group">
           <input class="qty-in" id="qty_${d.name}" aria-label="Quantity of ${d.name}" type="number" value="1" min="1" max="${avail || 1}" ${disabledAttr}>
-          <button class="qty-btn" aria-label="Buy ${d.name}" onclick="buyDrug('${d.name}')" ${disabledAttr}>BUY</button>
-          <button class="qty-btn" aria-label="Buy max ${d.name}" onclick="buyMax('${d.name}')" style="border-color:#3a5a2a;color:var(--green)" title="Buy as much as possible" ${disabledAttr}>MAX</button>
+          <button class="qty-btn" aria-label="Buy ${d.name}" onclick="buyDrug('${d.name}')" ${disabledAttr}${noBuyTitle}>BUY</button>
+          <button class="qty-btn" aria-label="Buy max ${d.name}" onclick="buyMax('${d.name}')" style="border-color:#3a5a2a;color:var(--green)" title="${noBuy || 'Buy as much as possible'}" ${disabledAttr}>MAX</button>
           ${connectBtn}
         </div>${whyHTML}${seenHTML}`;
       ml.appendChild(row);
@@ -2550,7 +2582,7 @@
       btn.disabled = (c.name === G.city || isLastDay);
       if (c.name === G.city) btn.setAttribute('aria-current', 'location');
       const specialtyLine = c.specialty
-        ? `<div style="font-size:11px;color:#50fa7b;margin-top:2px">★ ${c.specialty}</div>` : '';
+        ? `<div style="font-size:11px;color:#50fa7b;margin-top:2px"><span aria-hidden="true">★</span> ${c.specialty}</div>` : '';
       btn.innerHTML = `
         <div class="city-name">${c.name}</div>
         <div class="city-desc">${c.name === G.city ? 'you are here' : c.desc}</div>
