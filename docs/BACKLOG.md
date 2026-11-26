@@ -14,7 +14,7 @@ Nick pushes when he chooses (for example with `/land` at the end). This override
 
 | id | item | source | size | value | status |
 |---|---|---|---|---|---|
-| B1 | High scores per theme and difficulty, showing the end title (new saved score fields) | R2, summary 3, findings Phase 7 | S | 3 | todo |
+| B1 | High scores per theme and difficulty, showing the end title (new saved score fields) | R2, summary 3, findings Phase 7 | S | 3 | done 2026-11-25: scores save `theme`, `diff` (easy/medium/hard/custom, custom = any setting off-preset) and `title`, checked in `loadScores`; top 10 kept per theme+difficulty. Modal has theme and difficulty selects (incl. "all"), game over captions its list. Choice: old scores without a theme show under every theme, difficulty inferred from days/cash/debt/interest. Helpers `filterScores`, `currentDiff`, `scoreDiff` for B16 highlight. |
 | B2 | End-of-game report card: profit by item, interest paid, busts and muggings, best trade | R3, summary 4 | S | 3 | todo |
 | B3 | Debt projection and borrow warning ("at this rate you owe $X on day N") | R5, summary 5, findings Phase 7 | S | 3 | todo |
 | B4 | Muggings and shark losses scale with cash carried (Taipan style); re-run balance | R4, summary 6, findings Phase 7 | S | 3 | todo |
