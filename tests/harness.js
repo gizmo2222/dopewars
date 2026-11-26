@@ -5,7 +5,7 @@
 //   const { loadGame } = require('./harness');
 //   const game = loadGame('dopewars', { seed: 1 });
 //   game.run('G.cash')                       // evaluate any expression in the game's scope
-//   game.rig([0.99, 0.01])                   // next Math.random() calls return these, then seeded
+//   game.rig([0.99, 0.01])                   // next rand() rolls return these, then the game's own stream
 //   game.el('cashDisplay').textContent       // read the DOM
 //   game.flushTimers()                       // run queued setTimeout callbacks
 
@@ -45,7 +45,9 @@ function prng(seed) {
 
 /**
  * @param {'dopewars'|'candywars'} name
- * @param {{seed?:number, storage?:Object<string,string>, beforeStart?:(game)=>void}} [opts]
+ * @param {{seed?:number, search?:string, storage?:Object<string,string>}} [opts]
+ *   seed: seeds Math.random in the vm, so the game's fresh seeds (and its whole stream) follow it.
+ *   search: the page URL's query string, e.g. '?seed=42'.
  *   storage: initial localStorage contents (e.g. a saved game) before the script starts.
  */
 function loadGame(name, opts = {}) {
@@ -65,13 +67,17 @@ function loadGame(name, opts = {}) {
     clearTimeout: () => {},
     alert: () => {},
     confirm: () => true,
-    __rand: () => (rigged.length ? rigged.shift() : rand()),
+    location: { search: opts.search || '', href: `http://localhost:8080/${name}.html${opts.search || ''}` },
+    __rand: () => rand(),
+    __rigged: () => (rigged.length ? rigged.shift() : undefined),
   };
   ctx.window = ctx;
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext('Math.random = () => __rand();', ctx);
   script.runInContext(ctx);
+  // Every game roll goes through the game's rand() (its seeded stream); rigged values come first.
+  vm.runInContext('var __gameRand = rand; rand = function () { const r = __rigged(); return r === undefined ? __gameRand() : r; };', ctx);
 
   const game = {
     name,
@@ -87,7 +93,7 @@ function loadGame(name, opts = {}) {
     el(id) { return document.getElementById(id); },
     hidden(id) { return document.getElementById(id).classList.contains('hidden'); },
     rig(values) { rigged.push(...values); },
-    reseed(seed) { rand = prng(seed); rigged.length = 0; },
+    reseed(seed) { rand = prng(seed); rigged.length = 0; vm.runInContext(`G.rngState = ${seed >>> 0}`, ctx); },
     flushTimers() { while (timers.length) timers.shift()(); },
     pendingTimers() { return timers.length; },
     key(k) { document.dispatchEvent({ type: 'keydown', key: k }); },
