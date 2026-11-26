@@ -659,11 +659,11 @@
       <div style="margin-bottom:12px">You may start with an allowance advance from your parents that compounds daily. Pay it off fast — at <span id="helpRate">10%/day</span> it grows quickly! The piggy bank keeps your coins safe from random events. Carrying lots of coins is risky: a bully takes at least a fifth of them, and while you owe your parents their "reminder" is 10–25% of what you owe or of the coins on you, whichever is larger. Click <strong>Coins</strong> or <strong>Owe Parents</strong> in the Finances panel to deposit, withdraw, borrow, or pay. From day 3 you can ask your parents for more, up to $10,000 a day. The small line under Owe Parents shows what you will owe on the last day if you never pay it back.</div>
 
       <div class="help-h">GEAR</div>
-      <div style="margin-bottom:4px">Buy these from the <strong>Gear Shop</strong> when you can afford them:</div>
+      <div style="margin-bottom:4px">Buy these from the <strong>Gear Shop</strong> when you can afford them. The prices below are base prices: each one doubles for every one of these you already have (backpack upgrades do not count; the backpack has its own doubling price). Every item has a catch, listed with it.</div>
       <div style="margin-bottom:12px;padding-left:10px" id="helpUpgrades"></div>
 
       <div class="help-h">SECRET TREEHOUSE</div>
-      <div style="margin-bottom:12px">Buy the <strong>Secret Treehouse</strong> from the Gear Shop ($4,000), then tap <strong>TREEHOUSE</strong> next to Your Bag, or HIDE / TAKE on a bag row, to hide goodies from any spot. Hidden candy is safe from inspections and bullies and takes no bag space. Upkeep is $200 on every trip that uses up a day (not a free skateboard trip), and on those trips there is a 5% chance your little brother raids it and eats 25–50% of one hidden item. Candy still in the treehouse at the end counts for nothing, the same as candy left in your bag.</div>
+      <div style="margin-bottom:12px">Buy the <strong>Secret Treehouse</strong> from the Gear Shop ($4,000 base), then tap <strong>TREEHOUSE</strong> next to Your Bag, or HIDE / TAKE on a bag row, to hide goodies from any spot. Hidden candy is safe from inspections and bullies and takes no bag space. Upkeep is $200 on every trip that uses up a day (not a free skateboard trip), and on those trips there is a 5% chance your little brother raids it and eats 25–50% of one hidden item. Candy still in the treehouse at the end counts for nothing, the same as candy left in your bag.</div>
 
       <div class="help-h">PRICE NOTES</div>
       <div style="margin-bottom:12px">Every price you see gets remembered. Own the <strong id="helpBurner">Walkie-Talkie</strong> and each row shows the best price you have seen for that treat at another spot and how long ago; <strong>PRICE NOTES</strong> by Today's Prices lists every price you remember, cheapest and dearest marked.</div>
@@ -780,10 +780,10 @@
         { name:'Candy Corn',    street:'Corny',   base:15,    variance:0.80              },
       ],
       upgrades: [
-        { id:'gun',      icon:'🎫', short:'Hall Pass', label:'Hall Pass',       desc:'Reduces inspection losses. 60% chance to scare off bullies.' },
-        { id:'burner',   icon:'📻', short:'Walkie-T',  label:'Walkie-Talkie',   desc:'Better market info — nearly full selection every visit. Remembers every price you see.' },
-        { id:'car',      icon:'🛹', short:'Skate',     label:'Skateboard',      desc:'1 free trip per day — travel once without losing a day or interest.' },
-        { id:'supplier', icon:'🏷️', short:'Club Card', label:'Club Card',       desc:'Once per day, buy any item at 25% off (up to half the available supply).' },
+        { id:'gun',      icon:'🎫', short:'Hall Pass', label:'Hall Pass',       desc:'Reduces inspection losses. 60% chance to scare off bullies. Gets you noticed: inspections are 1.5x as likely while you have it.' },
+        { id:'burner',   icon:'📻', short:'Walkie-T',  label:'Walkie-Talkie',   desc:'Better market info — nearly full selection every visit. Remembers every price you see. Easy to lose: 4% chance a day it goes missing.' },
+        { id:'car',      icon:'🛹', short:'Skate',     label:'Skateboard',      desc:'1 free trip per day — travel once without losing a day or interest. 25% chance it gets taken away in an inspection.' },
+        { id:'supplier', icon:'🏷️', short:'Club Card', label:'Club Card',       desc:'Once per day, buy any item at 25% off (up to half the available supply). Each deal has a 10% chance to get the card declined for 3 days.' },
       ],
       headlines: [
         { text:'PLAYGROUND MONITOR CRACKS DOWN ON CANDY TRADING — HEAT IS ON',  type:'heat'    },
@@ -831,10 +831,10 @@
         { name:'Snow Cone',    street:'Coney',    base:1200,  variance:0.65              },
       ],
       upgrades: [
-        { id:'gun',      icon:'🎟️', short:'VIP Band',  label:'VIP Wristband',  desc:'Reduces inspection losses. 60% chance to scare off troublemakers.' },
-        { id:'burner',   icon:'📣', short:'Megaphone', label:'Megaphone',       desc:'Better vendor info — nearly full selection every market. Remembers every price you see.' },
-        { id:'car',      icon:'🚗', short:'Golf Cart', label:'Golf Cart',       desc:'1 free trip per day across the fairgrounds.' },
-        { id:'supplier', icon:'🤝', short:'Vendor Pass',label:'Vendor Pass',   desc:'Once per day, buy any item at 25% off (up to half the available supply).' },
+        { id:'gun',      icon:'🎟️', short:'VIP Band',  label:'VIP Wristband',  desc:'Reduces inspection losses. 60% chance to scare off troublemakers. Gets you noticed: inspections are 1.5x as likely while you have it.' },
+        { id:'burner',   icon:'📣', short:'Megaphone', label:'Megaphone',       desc:'Better vendor info — nearly full selection every market. Remembers every price you see. Easy to lose: 4% chance a day it goes missing.' },
+        { id:'car',      icon:'🚗', short:'Golf Cart', label:'Golf Cart',       desc:'1 free trip per day across the fairgrounds. 25% chance it gets taken away in an inspection.' },
+        { id:'supplier', icon:'🤝', short:'Vendor Pass',label:'Vendor Pass',   desc:'Once per day, buy any item at 25% off (up to half the available supply). Each deal has a 10% chance to get the card declined for 3 days.' },
       ],
       headlines: [
         { text:'FAIR SECURITY REPORTS SURGE IN UNAUTHORIZED TRADING',            type:'heat'    },
@@ -882,10 +882,10 @@
         { name:'Animal Crackers',street:'Animais',    base:25,   variance:0.80              },
       ],
       upgrades: [
-        { id:'gun',      icon:'🎫', short:'Hall Pass',  label:'Hall Pass',      desc:'Reduces confiscation losses. 60% chance to scare off bullies.' },
-        { id:'burner',   icon:'📚', short:'Yearbook',   label:'Yearbook',       desc:'Better cafeteria info — nearly full selection every lunch. Remembers every price you see.' },
-        { id:'car',      icon:'🚲', short:'Bicycle',    label:'Bicycle',        desc:'1 free trip per day — get there without losing a day.' },
-        { id:'supplier', icon:'📖', short:'Study Buddy',label:'Study Buddy',    desc:'Once per day, buy any item at 25% off (up to half the available supply).' },
+        { id:'gun',      icon:'🎫', short:'Hall Pass',  label:'Hall Pass',      desc:'Reduces confiscation losses. 60% chance to scare off bullies. Gets you noticed: inspections are 1.5x as likely while you have it.' },
+        { id:'burner',   icon:'📚', short:'Yearbook',   label:'Yearbook',       desc:'Better cafeteria info — nearly full selection every lunch. Remembers every price you see. Easy to lose: 4% chance a day it goes missing.' },
+        { id:'car',      icon:'🚲', short:'Bicycle',    label:'Bicycle',        desc:'1 free trip per day — get there without losing a day. 25% chance it gets taken away in an inspection.' },
+        { id:'supplier', icon:'📖', short:'Study Buddy',label:'Study Buddy',    desc:'Once per day, buy any item at 25% off (up to half the available supply). Each deal has a 10% chance to get the card declined for 3 days.' },
       ],
       headlines: [
         { text:'PRINCIPAL ANNOUNCES SURPRISE LUNCHBOX INSPECTIONS',              type:'heat'    },
@@ -933,10 +933,10 @@
         { name:'Candy Corn',   street:'C-Corn',  base:15,   variance:0.80              },
       ],
       upgrades: [
-        { id:'gun',      icon:'👻', short:'Costume',    label:'Scary Costume',   desc:'Reduces theft losses. 60% chance to scare off candy thieves.' },
-        { id:'burner',   icon:'🔦', short:'Flashlight', label:'Flashlight',      desc:'See all the candy at each stop — nearly full selection every visit. Remembers every price you see.' },
-        { id:'car',      icon:'👟', short:'Sneakers',   label:'Running Shoes',   desc:'1 free trip per night — dash to new streets without losing time.' },
-        { id:'supplier', icon:'🗺️', short:'T-or-T Map', label:'Trick-or-Treat Map', desc:'Once per day, buy any candy at 25% off (up to half the available supply).' },
+        { id:'gun',      icon:'👻', short:'Costume',    label:'Scary Costume',   desc:'Reduces theft losses. 60% chance to scare off candy thieves. Gets you noticed: inspections are 1.5x as likely while you have it.' },
+        { id:'burner',   icon:'🔦', short:'Flashlight', label:'Flashlight',      desc:'See all the candy at each stop — nearly full selection every visit. Remembers every price you see. Easy to lose: 4% chance a day it goes missing.' },
+        { id:'car',      icon:'👟', short:'Sneakers',   label:'Running Shoes',   desc:'1 free trip per night — dash to new streets without losing time. 25% chance it gets taken away in an inspection.' },
+        { id:'supplier', icon:'🗺️', short:'T-or-T Map', label:'Trick-or-Treat Map', desc:'Once per day, buy any candy at 25% off (up to half the available supply). Each deal has a 10% chance to get the card declined for 3 days.' },
       ],
       headlines: [
         { text:'NEIGHBORHOOD WATCH REPORTS SURGE IN CANDY TRADING',              type:'heat'    },
@@ -1008,7 +1008,7 @@
     document.getElementById('helpTiers').textContent = `CANDY TYCOON! over ${fmt(t1)}, SUGAR BARON over ${fmt(t2)}, SWEET SELLER over ${fmt(t3)}, SMALL TIMER above $0`;
     document.getElementById('helpRate').textContent = Math.round((SETTINGS.interest - 1) * 100) + '%/day';
     document.getElementById('helpBurner').textContent = UPGRADES.find(u => u.id === 'burner').label;
-    document.getElementById('helpUpgrades').innerHTML = UPGRADES.map(u => `${u.icon} <strong>${u.label} (${fmt(u.price)})</strong> — ${u.desc}`).join('<br>');
+    document.getElementById('helpUpgrades').innerHTML = UPGRADES.map(u => `${u.icon} <strong>${u.label} (${fmt(u.price)} base)</strong> — ${u.desc}`).join('<br>');
     document.getElementById('helpOverlay').classList.remove('hidden');
     document.getElementById('helpClose').focus();
   }
@@ -1319,9 +1319,15 @@
   }
 
   /* ─── EVENTS ─── */
+  function pickEvent() {
+    if (!G.hasGun) return EVENTS[rnd(0, EVENTS.length - 1)];
+    const w = e => e.type === 'bust' ? GUN_BUST_WEIGHT : 1;
+    let r = rand() * EVENTS.reduce((s, e) => s + w(e), 0);
+    return EVENTS.find(e => (r -= w(e)) < 0) || EVENTS[EVENTS.length - 1];
+  }
   function maybeEvent() {
     if (!(rand() < SETTINGS.events)) return;
-    const ev = EVENTS[rnd(0, EVENTS.length - 1)];
+    const ev = pickEvent();
     // block shark before day 6, and when debt is cleared
     if (ev.type === 'shark' && (G.day <= 5 || G.debt <= 0)) return;
     showEvent(ev.title, applyEvent(ev.type) || ev.msg);
@@ -1341,9 +1347,15 @@
         if (G.stash[k] <= 0) delete G.stash[k];
       });
       G.stats.busts++; G.stats.bustUnits += lost;
+      let carNote = '';
+      if (G.hasCar && rand() < CAR_IMPOUND) {
+        const u = UPGRADES.find(x => x.id === 'car');
+        G.hasCar = false;
+        carNote = ` The principal took away your ${u.label} until the end of the term.`;
+      }
       const heatNote = G.heatDay ? ' (heat day)' : '';
       const gunNote  = G.hasGun  ? ' (hall pass reduced losses)' : '';
-      return say(`INSPECTION! Lost ${lost} items to the principal${gunNote}${heatNote}.`, 'bad');
+      return say(`INSPECTION! Lost ${lost} items to the principal${gunNote}${heatNote}.${carNote}`, 'bad');
     } else if (type === 'surge') {
       Object.keys(G.prices).forEach(k => {
         G.prices[k] = Math.round(G.prices[k] * (1.5 + rand()));
@@ -1505,6 +1517,7 @@
     G.supplierUsedToday = true;
     G.supplierBoughtDrug = name;
     addLog(`Club card deal: ${qty}x ${name} at ${fmt(discountPrice)} (25% off). Card used for today.`, 'good');
+    if (rand() < SUPPLIER_BURN) leBurnedContact();
     renderAll();
   }
 
@@ -1708,6 +1721,12 @@
         addLog(`Treehouse upkeep: ${fmt(paid)} paid.`, 'bad');
         safehouseTheft();
       }
+      if (G.hasBurner && rand() < BURNER_LOSS) {
+        G.hasBurner = false;
+        const u = UPGRADES.find(x => x.id === 'burner');
+        addLog(`Lost your ${u.label}. A new one costs ${fmt(upgradePrice(u))}.`, 'bad');
+        showEvent('LOST IT!', `You left your ${u.label} somewhere and it's gone. A new one costs ${fmt(upgradePrice(u))} in the Gear Shop.`);
+      }
       addLog(`Traveled to ${city}. Day ${G.day}.`, 'warn');
     }
 
@@ -1784,22 +1803,30 @@
 
   /* ─── UPGRADES ─── */
   const UPGRADES = [
-    { id:'gun',      icon:'🎫', short:'Hall Pass', label:'Hall Pass',       price:1500, desc:'Reduces inspection losses. 60% chance to scare off bullies.' },
-    { id:'burner',   icon:'📻', short:'Walkie-T',  label:'Walkie-Talkie',   price:500,  desc:'Better market info — nearly full selection every visit. Remembers every price you see.' },
-    { id:'car',      icon:'🛹', short:'Skate',     label:'Skateboard',      price:3000, desc:'1 free trip per day — travel once without losing a day or interest.' },
-    { id:'supplier', icon:'🏷️', short:'Club Card', label:'Club Card',       price:2000, desc:'Once per day, buy any item at 25% off (up to half the available supply).' },
+    { id:'gun',      icon:'🎫', short:'Hall Pass', label:'Hall Pass',       price:1500, desc:'Reduces inspection losses. 60% chance to scare off bullies. Gets you noticed: inspections are 1.5x as likely while you have it.' },
+    { id:'burner',   icon:'📻', short:'Walkie-T',  label:'Walkie-Talkie',   price:500,  desc:'Better market info — nearly full selection every visit. Remembers every price you see. Easy to lose: 4% chance a day it goes missing.' },
+    { id:'car',      icon:'🛹', short:'Skate',     label:'Skateboard',      price:3000, desc:'1 free trip per day — travel once without losing a day or interest. 25% chance it gets taken away in an inspection.' },
+    { id:'supplier', icon:'🏷️', short:'Club Card', label:'Club Card',       price:2000, desc:'Once per day, buy any item at 25% off (up to half the available supply). Each deal has a 10% chance to get the card declined for 3 days.' },
     { id:'safehouse',icon:'🌳', short:'Treehouse', label:'Secret Treehouse', price:4000, desc:'A hiding spot your goodies are safe in: inspections and bullies never find them. $200 upkeep a day, and little brothers snoop.' },
   ];
 
   function coatUpgradePrice() { return 1500 * Math.pow(2, G.coatsBought || 0); }
   function upgradeKey(id) { return 'has' + id.charAt(0).toUpperCase() + id.slice(1); }
+  // Each one-time upgrade costs its base price doubled once for every one-time upgrade already owned
+  // (coat purchases do not count: the coat has its own doubling price).
+  function upgradesOwned() { return UPGRADES.filter(u => G[upgradeKey(u.id)]).length; }
+  function upgradePrice(u) { return u.price * 2 ** upgradesOwned(); }
+  // Trade-offs: an armed bust weighs 1.5 events, the burner is lost on 4% of day-advancing trips,
+  // a bust impounds the car 25% of the time, and a supplier deal burns the contact 10% of the time.
+  const GUN_BUST_WEIGHT = 1.5, BURNER_LOSS = 0.04, CAR_IMPOUND = 0.25, SUPPLIER_BURN = 0.10;
 
   function renderShop() {
     const list = document.getElementById('shopList');
     list.innerHTML = '';
     UPGRADES.forEach(u => {
       const owned     = G[upgradeKey(u.id)];
-      const canAfford = G.cash >= u.price;
+      const price     = upgradePrice(u);
+      const canAfford = G.cash >= price;
       const row = document.createElement('div');
       row.className = 'drug-row';
       row.innerHTML = `
@@ -1807,7 +1834,7 @@
           <div class="drug-name">${u.icon} ${u.label}</div>
           <div class="drug-avail">${u.desc}</div>
         </div>
-        <div class="drug-price">${fmt(u.price)}</div>
+        <div class="drug-price">${owned ? '—' : fmt(price)}</div>
         <div class="buy-group">
           <button class="qty-btn" onclick="buyUpgrade('${u.id}')" ${owned || !canAfford ? 'disabled' : ''}>${owned ? 'OWNED' : 'BUY'}</button>
         </div>`;
@@ -1843,8 +1870,9 @@
     const u = UPGRADES.find(x => x.id === id);
     const key = upgradeKey(id);
     if (G[key]) { addLog('Already have that!', 'bad'); return; }
-    if (G.cash < u.price) { addLog(`Need ${fmt(u.price)} to buy ${u.label}.`, 'bad'); return; }
-    G.cash -= u.price;
+    const price = upgradePrice(u);
+    if (G.cash < price) { addLog(`Need ${fmt(price)} to buy ${u.label}.`, 'bad'); return; }
+    G.cash -= price;
     G[key] = true;
     addLog(`Bought: ${u.label}!`, 'good');
     renderAll();

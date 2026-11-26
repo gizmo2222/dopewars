@@ -659,11 +659,11 @@
       <div style="margin-bottom:12px">You start with a loan shark debt that compounds daily. Pay it off fast — at <span id="helpRate">10%/day</span> it snowballs quickly. The bank keeps your cash safe from muggers and events. Carrying a lot of cash is risky: a mugger takes at least a fifth of it, and while you owe money the shark's "reminder" is 10–25% of your debt or of the cash on you, whichever is larger. Click <strong>Cash</strong> or <strong>Debt</strong> in the Finances panel to deposit, withdraw, borrow, or pay. From day 3 you can borrow more, up to $10,000 a day; it adds to your debt and earns interest. The small line under Debt shows what you will owe on the last day if you never pay it down.</div>
 
       <div class="help-h">UPGRADES</div>
-      <div style="margin-bottom:4px">Buy these from the <strong>Black Market</strong> panel when you can afford them:</div>
+      <div style="margin-bottom:4px">Buy these from the <strong>Black Market</strong> panel when you can afford them. The prices below are base prices: each one doubles for every one of these upgrades you already own (coat upgrades do not count; the coat has its own doubling price). Every upgrade has a downside, listed with it.</div>
       <div style="margin-bottom:12px;padding-left:10px" id="helpUpgrades"></div>
 
       <div class="help-h">SAFE HOUSE</div>
-      <div style="margin-bottom:12px">Buy the <strong>Safe House</strong> from the Black Market ($4,000), then tap <strong>SAFE HOUSE</strong> next to Your Stash, or STORE / TAKE on a stash row, to move product off your body from any city. Stored product is safe from busts and muggers and takes no coat space. Rent is $200 on every trip that uses up a day (not a free car trip), and on those trips there is a 5% chance of a break-in that takes 25–50% of one stored item. Product still in the safe house at the end counts for nothing, the same as an unsold stash.</div>
+      <div style="margin-bottom:12px">Buy the <strong>Safe House</strong> from the Black Market ($4,000 base), then tap <strong>SAFE HOUSE</strong> next to Your Stash, or STORE / TAKE on a stash row, to move product off your body from any city. Stored product is safe from busts and muggers and takes no coat space. Rent is $200 on every trip that uses up a day (not a free car trip), and on those trips there is a 5% chance of a break-in that takes 25–50% of one stored item. Product still in the safe house at the end counts for nothing, the same as an unsold stash.</div>
 
       <div class="help-h">PRICE BOOK</div>
       <div style="margin-bottom:12px">Every market you see is remembered. Own the <strong id="helpBurner">Burner Phone</strong> and each market row shows the best price you have seen for that drug in another city and how long ago; <strong>PRICE BOOK</strong> by the Market title lists every price you remember, cheapest and dearest marked.</div>
@@ -783,10 +783,10 @@
         { name:'Ludes',   street:'Buttons', base:15,    variance:0.80              },
       ],
       upgrades: [
-        { id:'gun',      icon:'🔫', short:'Gun',     label:'9mm Pistol',       desc:'Halves bust losses. 60% chance to scare off muggers.' },
-        { id:'burner',   icon:'📱', short:'Burner',  label:'Burner Phone',     desc:'Better connect info — nearly full drug selection every market. Remembers every price you see.' },
-        { id:'car',      icon:'🚗', short:'Car',     label:'Stolen Honda',     desc:'1 free trip per day — travel once without losing a day or accruing interest.' },
-        { id:'supplier', icon:'📞', short:'Connect', label:'Supplier Contact', desc:'Once per day, buy any drug at 25% off (up to half the available supply).' },
+        { id:'gun',      icon:'🔫', short:'Gun',     label:'9mm Pistol',       desc:'Halves bust losses. 60% chance to scare off muggers. Draws heat: busts are 1.5x as likely while you carry it.' },
+        { id:'burner',   icon:'📱', short:'Burner',  label:'Burner Phone',     desc:'Better connect info — nearly full drug selection every market. Remembers every price you see. Can be traced: 4% chance a day you have to ditch it.' },
+        { id:'car',      icon:'🚗', short:'Car',     label:'Stolen Honda',     desc:'1 free trip per day — travel once without losing a day or accruing interest. 25% chance it gets impounded in a bust.' },
+        { id:'supplier', icon:'📞', short:'Connect', label:'Supplier Contact', desc:'Once per day, buy any drug at 25% off (up to half the available supply). Each deal has a 10% chance to burn the contact for 3 days.' },
       ],
       headlines: [
         { text:'NYPD REPORTS SURGE IN STREET DRUG ACTIVITY',        type:'heat'    },
@@ -834,10 +834,10 @@
         { name:'Angel Dust', street:'Dust',    base:1200,  variance:0.65              },
       ],
       upgrades: [
-        { id:'gun',      icon:'🔫', short:'Piece',   label:'Saturday Night Special', desc:'Halves bust losses. 60% chance to scare off muggers.' },
-        { id:'burner',   icon:'📟', short:'Pager',   label:'Pager',                  desc:'Better connect info — nearly full selection every market. Remembers every price you see.' },
-        { id:'car',      icon:'🚤', short:'Boat',    label:'Go-Fast Boat',           desc:'1 free trip per day — run the coast without losing a day or accruing interest.' },
-        { id:'supplier', icon:'📋', short:'Cartel',  label:'Cartel Contact',         desc:'Once per day, buy any drug at 25% off (up to half the available supply).' },
+        { id:'gun',      icon:'🔫', short:'Piece',   label:'Saturday Night Special', desc:'Halves bust losses. 60% chance to scare off muggers. Draws heat: busts are 1.5x as likely while you carry it.' },
+        { id:'burner',   icon:'📟', short:'Pager',   label:'Pager',                  desc:'Better connect info — nearly full selection every market. Remembers every price you see. Can be traced: 4% chance a day you have to ditch it.' },
+        { id:'car',      icon:'🚤', short:'Boat',    label:'Go-Fast Boat',           desc:'1 free trip per day — run the coast without losing a day or accruing interest. 25% chance it gets impounded in a bust.' },
+        { id:'supplier', icon:'📋', short:'Cartel',  label:'Cartel Contact',         desc:'Once per day, buy any drug at 25% off (up to half the available supply). Each deal has a 10% chance to burn the contact for 3 days.' },
       ],
       headlines: [
         { text:'METRO-DADE REPORTS SURGE IN COCAINE TRAFFICKING',       type:'surge', item:'Cocaine' },
@@ -885,10 +885,10 @@
         { name:'Spice',    street:'Mamba',   base:25,   variance:0.80              },
       ],
       upgrades: [
-        { id:'gun',      icon:'🔪', short:'Shank',   label:'Flick Knife',      desc:'Halves bust losses. 60% chance to scare off muggers.' },
-        { id:'burner',   icon:'📱', short:'Burner',  label:'Burner',           desc:'Better connect info — nearly full selection every market. Remembers every price you see.' },
-        { id:'car',      icon:'🛵', short:'Moped',   label:'Moped',            desc:'1 free trip per day — ride out without losing a day or accruing interest.' },
-        { id:'supplier', icon:'🤝', short:'Connect', label:'Street Connect',   desc:'Once per day, buy any drug at 25% off (up to half the available supply).' },
+        { id:'gun',      icon:'🔪', short:'Shank',   label:'Flick Knife',      desc:'Halves bust losses. 60% chance to scare off muggers. Draws heat: busts are 1.5x as likely while you carry it.' },
+        { id:'burner',   icon:'📱', short:'Burner',  label:'Burner',           desc:'Better connect info — nearly full selection every market. Remembers every price you see. Can be traced: 4% chance a day you have to ditch it.' },
+        { id:'car',      icon:'🛵', short:'Moped',   label:'Moped',            desc:'1 free trip per day — ride out without losing a day or accruing interest. 25% chance it gets impounded in a bust.' },
+        { id:'supplier', icon:'🤝', short:'Connect', label:'Street Connect',   desc:'Once per day, buy any drug at 25% off (up to half the available supply). Each deal has a 10% chance to burn the contact for 3 days.' },
       ],
       headlines: [
         { text:'MET POLICE REPORT SURGE IN CLASS A DRUG ACTIVITY',     type:'heat'    },
@@ -936,10 +936,10 @@
         { name:'Snake Oil',   street:'Tonic',  base:15,   variance:0.80              },
       ],
       upgrades: [
-        { id:'gun',      icon:'🔫', short:'Iron',    label:'Colt Revolver',    desc:'Halves losses when caught. 60% chance to scare off outlaws.' },
-        { id:'burner',   icon:'📰', short:'Wire',    label:'Telegraph Wire',   desc:'Better market intel — nearly full selection at every trading post. Remembers every price you see.' },
-        { id:'car',      icon:'🐴', short:'Horse',   label:'Horse',            desc:'1 free ride per day — travel once without losing a day or accruing interest.' },
-        { id:'supplier', icon:'🤠', short:'Fence',   label:'Fence Contact',    desc:'Once per day, buy any goods at 25% off (up to half the available supply).' },
+        { id:'gun',      icon:'🔫', short:'Iron',    label:'Colt Revolver',    desc:'Halves losses when caught. 60% chance to scare off outlaws. Draws heat: busts are 1.5x as likely while you carry it.' },
+        { id:'burner',   icon:'📰', short:'Wire',    label:'Telegraph Wire',   desc:'Better market intel — nearly full selection at every trading post. Remembers every price you see. Can be traced: 4% chance a day you have to ditch it.' },
+        { id:'car',      icon:'🐴', short:'Horse',   label:'Horse',            desc:'1 free ride per day — travel once without losing a day or accruing interest. 25% chance it gets impounded in a bust.' },
+        { id:'supplier', icon:'🤠', short:'Fence',   label:'Fence Contact',    desc:'Once per day, buy any goods at 25% off (up to half the available supply). Each deal has a 10% chance to burn the contact for 3 days.' },
       ],
       headlines: [
         { text:'TOMBSTONE MARSHAL REPORTS SURGE IN OPIUM DENS',       type:'surge', item:'Opium' },
@@ -1012,7 +1012,7 @@
     document.getElementById('helpTiers').textContent = `KINGPIN! over ${fmt(t1)}, MADE MAN over ${fmt(t2)}, STREET HUSTLER over ${fmt(t3)}, SURVIVOR above $0`;
     document.getElementById('helpRate').textContent = Math.round((SETTINGS.interest - 1) * 100) + '%/day';
     document.getElementById('helpBurner').textContent = UPGRADES.find(u => u.id === 'burner').label;
-    document.getElementById('helpUpgrades').innerHTML = UPGRADES.map(u => `${u.icon} <strong>${u.label} (${fmt(u.price)})</strong> — ${u.desc}`).join('<br>');
+    document.getElementById('helpUpgrades').innerHTML = UPGRADES.map(u => `${u.icon} <strong>${u.label} (${fmt(u.price)} base)</strong> — ${u.desc}`).join('<br>');
     document.getElementById('helpOverlay').classList.remove('hidden');
     document.getElementById('helpClose').focus();
   }
@@ -1327,9 +1327,15 @@
   }
 
   /* ─── EVENTS ─── */
+  function pickEvent() {
+    if (!G.hasGun) return EVENTS[rnd(0, EVENTS.length - 1)];
+    const w = e => e.type === 'bust' ? GUN_BUST_WEIGHT : 1;
+    let r = rand() * EVENTS.reduce((s, e) => s + w(e), 0);
+    return EVENTS.find(e => (r -= w(e)) < 0) || EVENTS[EVENTS.length - 1];
+  }
   function maybeEvent() {
     if (!(rand() < SETTINGS.events)) return;
-    const ev = EVENTS[rnd(0, EVENTS.length - 1)];
+    const ev = pickEvent();
     // block shark before day 6, and when debt is cleared
     if (ev.type === 'shark' && (G.day <= 5 || G.debt <= 0)) return;
     showEvent(ev.title, applyEvent(ev.type) || ev.msg);
@@ -1349,9 +1355,15 @@
         if (G.stash[k] <= 0) delete G.stash[k];
       });
       G.stats.busts++; G.stats.bustUnits += lost;
+      let carNote = '';
+      if (G.hasCar && rand() < CAR_IMPOUND) {
+        const u = UPGRADES.find(x => x.id === 'car');
+        G.hasCar = false;
+        carNote = ` The cops impounded your ${u.label}.`;
+      }
       const heatNote = G.heatDay ? ' (heat day)' : '';
       const gunNote  = G.hasGun  ? ' (gun reduced losses)' : '';
-      return say(`BUST! Lost ${lost} units to the cops${gunNote}${heatNote}.`, 'bad');
+      return say(`BUST! Lost ${lost} units to the cops${gunNote}${heatNote}.${carNote}`, 'bad');
     } else if (type === 'surge') {
       Object.keys(G.prices).forEach(k => {
         G.prices[k] = Math.round(G.prices[k] * (1.5 + rand()));
@@ -1514,6 +1526,7 @@
     G.supplierUsedToday = true;
     G.supplierBoughtDrug = name;
     addLog(`Connect hooked you up: ${qty}x ${name} at ${fmt(discountPrice)} (25% off). Connect used for today.`, 'good');
+    if (rand() < SUPPLIER_BURN) leBurnedContact();
     renderAll();
   }
 
@@ -1721,6 +1734,12 @@
         addLog(`Safe house rent: ${fmt(paid)} deducted.`, 'bad');
         safehouseTheft();
       }
+      if (G.hasBurner && rand() < BURNER_LOSS) {
+        G.hasBurner = false;
+        const u = UPGRADES.find(x => x.id === 'burner');
+        addLog(`${u.label} traced — ditched it. A new one costs ${fmt(upgradePrice(u))}.`, 'bad');
+        showEvent('TRACED', `Your ${u.label} got traced and you had to ditch it. A new one costs ${fmt(upgradePrice(u))} in the Black Market.`);
+      }
       addLog(`Traveled to ${city}. Day ${G.day}.`, 'warn');
     }
 
@@ -1800,22 +1819,30 @@
 
   /* ─── UPGRADES ─── */
   const UPGRADES = [
-    { id:'gun',      icon:'🔫', short:'Gun',     label:'9mm Pistol',       price:1500, desc:'Halves bust losses. 60% chance to scare off muggers.' },
-    { id:'burner',   icon:'📱', short:'Burner',  label:'Burner Phone',     price:500,  desc:'Better connect info — nearly full drug selection every market. Remembers every price you see.' },
-    { id:'car',      icon:'🚗', short:'Car',     label:'Stolen Honda',     price:3000, desc:'1 free trip per day — travel once without losing a day or accruing interest.' },
-    { id:'supplier', icon:'📞', short:'Connect', label:'Supplier Contact', price:2000, desc:'Once per day, buy any drug at 25% off (up to half the available supply).' },
+    { id:'gun',      icon:'🔫', short:'Gun',     label:'9mm Pistol',       price:1500, desc:'Halves bust losses. 60% chance to scare off muggers. Draws heat: busts are 1.5x as likely while you carry it.' },
+    { id:'burner',   icon:'📱', short:'Burner',  label:'Burner Phone',     price:500,  desc:'Better connect info — nearly full drug selection every market. Remembers every price you see. Can be traced: 4% chance a day you have to ditch it.' },
+    { id:'car',      icon:'🚗', short:'Car',     label:'Stolen Honda',     price:3000, desc:'1 free trip per day — travel once without losing a day or accruing interest. 25% chance it gets impounded in a bust.' },
+    { id:'supplier', icon:'📞', short:'Connect', label:'Supplier Contact', price:2000, desc:'Once per day, buy any drug at 25% off (up to half the available supply). Each deal has a 10% chance to burn the contact for 3 days.' },
     { id:'safehouse',icon:'🏚️', short:'Safe House', label:'Safe House',     price:4000, desc:'Store product off your body: busts and muggers never touch it. $200 rent a day, and break-ins happen.' },
   ];
 
   function coatUpgradePrice() { return 1500 * Math.pow(2, G.coatsBought || 0); }
   function upgradeKey(id) { return 'has' + id.charAt(0).toUpperCase() + id.slice(1); }
+  // Each one-time upgrade costs its base price doubled once for every one-time upgrade already owned
+  // (coat purchases do not count: the coat has its own doubling price).
+  function upgradesOwned() { return UPGRADES.filter(u => G[upgradeKey(u.id)]).length; }
+  function upgradePrice(u) { return u.price * 2 ** upgradesOwned(); }
+  // Trade-offs: an armed bust weighs 1.5 events, the burner is lost on 4% of day-advancing trips,
+  // a bust impounds the car 25% of the time, and a supplier deal burns the contact 10% of the time.
+  const GUN_BUST_WEIGHT = 1.5, BURNER_LOSS = 0.04, CAR_IMPOUND = 0.25, SUPPLIER_BURN = 0.10;
 
   function renderShop() {
     const list = document.getElementById('shopList');
     list.innerHTML = '';
     UPGRADES.forEach(u => {
       const owned     = G[upgradeKey(u.id)];
-      const canAfford = G.cash >= u.price;
+      const price     = upgradePrice(u);
+      const canAfford = G.cash >= price;
       const row = document.createElement('div');
       row.className = 'drug-row';
       row.innerHTML = `
@@ -1823,7 +1850,7 @@
           <div class="drug-name">${u.icon} ${u.label}</div>
           <div class="drug-avail">${u.desc}</div>
         </div>
-        <div class="drug-price">${fmt(u.price)}</div>
+        <div class="drug-price">${owned ? '—' : fmt(price)}</div>
         <div class="buy-group">
           <button class="qty-btn" onclick="buyUpgrade('${u.id}')" ${owned || !canAfford ? 'disabled' : ''}>${owned ? 'OWNED' : 'BUY'}</button>
         </div>`;
@@ -1860,8 +1887,9 @@
     const u = UPGRADES.find(x => x.id === id);
     const key = upgradeKey(id);
     if (G[key]) { addLog('Already own that.', 'bad'); return; }
-    if (G.cash < u.price) { addLog(`Need ${fmt(u.price)} to buy ${u.label}.`, 'bad'); return; }
-    G.cash -= u.price;
+    const price = upgradePrice(u);
+    if (G.cash < price) { addLog(`Need ${fmt(price)} to buy ${u.label}.`, 'bad'); return; }
+    G.cash -= price;
     G[key] = true;
     addLog(`Bought: ${u.label}.`, 'good');
     renderAll();

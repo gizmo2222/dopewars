@@ -554,6 +554,101 @@ for (const name of GAMES) {
     assert.ok(h.el('shopList').innerHTML.includes('$1,500'));
   });
 
+  // ---- B12: rising upgrade cost ----
+  test(`${name}: upgradePrice doubles for each one-time upgrade owned and ignores coat buys`, () => {
+    const g = calm(name);
+    const price = id => g.run(`upgradePrice(UPGRADES.find(u => u.id === '${id}'))`);
+    assert.equal(price('car'), 3000);
+    g.run('G.cash = 100000');
+    g.call('buyCoatUpgrade');
+    g.call('buyCoatUpgrade');
+    assert.equal(price('car'), 3000, 'coat buys do not count');
+    g.run('G.hasBurner = true');
+    assert.equal(price('car'), 6000);
+    g.run('G.hasGun = true');
+    assert.equal(price('car'), 12000);
+    g.run('G.hasSupplier = true; G.hasSafehouse = true');
+    assert.equal(price('car'), 48000);
+  });
+
+  test(`${name}: buying an upgrade charges the doubled price and refuses one dollar less`, () => {
+    const g = calm(name);
+    g.run('G.hasBurner = true; G.cash = 3999');
+    g.call('buyUpgrade', 'supplier');
+    assert.equal(g.G.hasSupplier, false);
+    assert.equal(g.G.cash, 3999);
+    assert.ok(g.logLines()[0].startsWith(`Need $4,000 to buy ${UPG[name].supplier[0]}`), g.logLines()[0]);
+    g.run('G.cash = 4000');
+    g.call('buyUpgrade', 'supplier');
+    assert.equal(g.G.hasSupplier, true);
+    assert.equal(g.G.cash, 0);
+    g.run('G.cash = 1499 * 4');
+    g.call('buyUpgrade', 'gun');
+    assert.equal(g.G.hasGun, false, 'gun is 1,500 x 4 with two owned');
+    g.run('G.cash = 6000');
+    g.call('buyUpgrade', 'gun');
+    assert.equal(g.G.hasGun, true);
+    assert.equal(g.G.cash, 0);
+  });
+
+  test(`${name}: the shop shows doubled prices, a dash for owned upgrades, and the coat price unchanged`, () => {
+    const g = calm(name);
+    g.run('G.cash = 5999; G.hasBurner = true');
+    g.call('renderShop');
+    const r = g.el('shopList').children;
+    ['$3,000', '—', '$6,000', '$4,000', '$8,000', '$1,500'].forEach((p, i) => {
+      assert.ok(r[i].innerHTML.includes(`<div class="drug-price">${p}</div>`), r[i].innerHTML);
+    });
+    assert.deepEqual([0, 2, 3, 4].map(i => r[i].querySelector('button').disabled), [false, true, false, true]);
+  });
+
+  // ---- B12: the burner can be lost ----
+  const lostTitle = { dopewars: 'TRACED', candywars: 'LOST IT!' }[name];
+  test(`${name}: the burner is lost on a paid trip roll below 4% and kept at 4%`, () => {
+    const g = calm(name);
+    g.run("G.hasBurner = true; G.hasGun = true; G.seen = { Nowhere: { A: { p: 10, d: 1 } } }");
+    rigq(g, [0.04]);
+    g.call('travel', g.run('CITIES[1].name'));
+    assert.equal(g.G.hasBurner, true, 'a roll of exactly 0.04 keeps it');
+    assert.equal(g.hidden('eventOverlay'), true);
+    rigq(g, [0.0399]);
+    g.call('travel', g.run('CITIES[2].name'));
+    assert.equal(g.G.hasBurner, false);
+    assert.equal(g.hidden('eventOverlay'), false);
+    assert.equal(g.el('eventTitle').textContent, lostTitle);
+    assert.ok(g.el('eventMsg').textContent.includes('$1,000'), g.el('eventMsg').textContent);
+    assert.ok(logs(g).includes(`${UPG[name].burner[0]}`) && logs(g).includes('A new one costs $1,000.'), logs(g));
+    assert.deepEqual(g.run('JSON.stringify(G.seen.Nowhere)'), JSON.stringify({ A: { p: 10, d: 1 } }), 'price memory is kept');
+    g.run('G.cash = 1000');
+    g.call('buyUpgrade', 'burner');
+    assert.equal(g.G.hasBurner, true, 'rebuying costs the current upgradePrice');
+    assert.equal(g.G.cash, 0);
+  });
+
+  test(`${name}: the burner is not rolled on a free car trip`, () => {
+    const g = calm(name);
+    g.run('G.hasBurner = true; G.hasCar = true; __fb = 0.01');
+    g.call('travel', g.run('CITIES[1].name'));
+    assert.equal(g.G.day, 1);
+    assert.equal(g.G.hasBurner, true);
+    g.call('travel', g.run('CITIES[2].name'));
+    assert.equal(g.G.day, 2);
+    assert.equal(g.G.hasBurner, false, 'the same roll on a paid trip loses it');
+  });
+
+  test(`${name}: every gun, burner, car and supplier description names its trade-off`, () => {
+    const g = calm(name);
+    const desc = JSON.parse(g.run("JSON.stringify(Object.values(THEMES).map(t => t.upgrades.filter(u => u.id !== 'safehouse').map(u => u.desc)))"));
+    assert.ok(desc.length >= 1);
+    for (const theme of desc) {
+      assert.equal(theme.length, 4);
+      assert.match(theme[0], /1\.5x/);
+      assert.match(theme[1], /4%/);
+      assert.match(theme[2], /25%/);
+      assert.match(theme[3], /10%/);
+    }
+  });
+
   // ---- shop rendering ----
   const rows = g => g.el('shopList').children;
   const btn = r => r.querySelector('button');

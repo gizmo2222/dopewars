@@ -475,6 +475,7 @@ for (const name of GAMES) {
     const { g, drugs } = setup(name);
     const n = drugs[0].name, q = J(n);
     supplier(g, n);
+    g.rig([0.99]); // B12: no 10% contact burn on this deal
     g.call('supplierBuy', n);
     assert.equal(g.run(`G.stash[${q}]`), 20, 'half of 40');
     assert.equal(g.run('G.cash'), 100000 - 20 * 75);
@@ -517,6 +518,7 @@ for (const name of GAMES) {
     const { g, drugs } = setup(name);
     const n = drugs[0].name;
     supplier(g, n);
+    g.rig([0.99]); // B12: no 10% contact burn on the first deal
     g.call('supplierBuy', n);
     const cash = g.run('G.cash');
     g.call('supplierBuy', n);
@@ -624,6 +626,31 @@ for (const name of GAMES) {
     assert.equal(g.run(`G.stash[${J(n)}]`), 1);
     assert.equal(g.run('G.cash'), 0);
     assert.equal(g.run('G.supplierUsedToday'), true);
+  });
+
+  // B12: each supplier deal has a 10% chance to burn the contact for 3 days (the late event's state and text)
+  const burned = { dopewars: ['CONTACT BURNED', 'Contact burned — supplier unavailable for 3 days.'],
+                   candywars: ['CLUB CARD DECLINED', 'Club card declined — no bulk deals for 3 days.'] }[name];
+  test(`${name}: a supplier deal burns the contact on a roll below 10% and not at 10%`, () => {
+    const { g, drugs } = setup(name);
+    const n = drugs[0].name;
+    supplier(g, n);
+    g.run('G.day = 4');
+    g.rig([0.0999]);
+    g.call('supplierBuy', n);
+    assert.equal(g.run(`G.stash[${J(n)}]`), 20, 'the deal itself still goes through');
+    assert.equal(g.run('G.supplierBurnedUntil'), 6);
+    assert.equal(lastLog(g), burned[1]);
+    assert.equal(g.hidden('eventOverlay'), false);
+    assert.equal(g.el('eventTitle').textContent, burned[0]);
+    const h = setup(name).g;
+    supplier(h, n);
+    h.run('G.day = 4');
+    h.rig([0.1]);
+    h.call('supplierBuy', n);
+    assert.equal(h.run('G.supplierBurnedUntil'), 0);
+    assert.equal(h.hidden('eventOverlay'), true);
+    assert.match(lastLog(h), /25% off/);
   });
 
   for (const bad of ['0', '-2']) {
