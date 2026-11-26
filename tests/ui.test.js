@@ -953,3 +953,107 @@ for (const name of GAMES) {
     assert.match(g.el('fireSaleMsg').innerHTML + g.el('fireSaleMsg').textContent, /up to 1 unit\b/);
   });
 }
+
+// B16: low polish
+for (const name of GAMES) {
+  test(`${name}: a losing game over gets .loss on #gameOver, a win does not`, () => {
+    const g = newGame(name, noEvents);
+    g.run('G.cash = 0; G.bank = 0; G.debt = 500; endGame()');
+    assert.ok(g.el('gameOver').classList.contains('loss'));
+    const w = newGame(name, noEvents);
+    w.run('G.cash = 1e9; G.debt = 0; endGame()');
+    assert.ok(!w.el('gameOver').classList.contains('loss'));
+  });
+
+  test(`${name}: the difficulty preset button follows the settings, none when custom`, () => {
+    const g = newGame(name, noEvents);
+    const lit = () => g.document.querySelectorAll('#set-difficulty .sopt').filter(b => b.classList.contains('active')).map(b => b.dataset.preset);
+    g.run('openSettings()');
+    g.call('applyPreset', 'hard');
+    assert.deepEqual(lit(), ['hard']);
+    g.document.querySelectorAll('#set-days .sopt')[4].click(); // 90 days: custom
+    assert.deepEqual(lit(), []);
+    const easy = g.document.querySelector('#set-difficulty .sopt[data-preset=easy]');
+    g.call('applyPreset', 'easy');
+    assert.equal(easy.getAttribute('aria-pressed'), 'true');
+    g.document.querySelector('#set-days .sopt[data-val="30"]').click(); // no longer easy
+    assert.deepEqual(lit(), []);
+    assert.equal(easy.getAttribute('aria-pressed'), 'false');
+    g.call('applyPreset', 'medium');
+    g.document.querySelector('#set-days .sopt[data-val="60"]').click();
+    g.document.querySelector('#set-days .sopt[data-val="30"]').click(); // medium values again
+    assert.deepEqual(lit(), ['medium']);
+  });
+
+  test(`${name}: price trend has a text alternative and decorative glyphs are hidden`, () => {
+    const g = newGame(name, noEvents);
+    setMarket(g, { price: 120, prev: 100 });
+    assert.match(g.el('marketList').innerHTML, /sr-only"> up</);
+    setMarket(g, { price: 80, prev: 100 });
+    assert.match(g.el('marketList').innerHTML, /sr-only"> down</);
+    assert.match(g.el('marketList').innerHTML, /aria-hidden="true">▼/);
+    g.run('G.cash = 1e9; endGame()');
+    assert.match(g.el('highScoreTable').innerHTML, /aria-label="Rank 1"/);
+    assert.match(g.document.querySelector('.action-btn').innerHTML, /aria-hidden="true"/);
+    assert.ok(g.document.querySelectorAll('.stat-hint').every(e => e.getAttribute('aria-hidden') === 'true'));
+  });
+
+  test(`${name}: help has GOT IT at the top as well as the bottom`, () => {
+    const g = newGame(name, noEvents);
+    const btns = g.document.querySelectorAll('#helpOverlay button').filter(b => /GOT IT/.test(b.textContent));
+    assert.equal(btns.length, 2);
+    assert.ok(btns.every(b => b.attrs.onclick === 'closeHelp()'));
+  });
+
+  test(`${name}: disabled BUY and MAX say why`, () => {
+    const g = newGame(name, noEvents);
+    setMarket(g, { price: 100, avail: 5, cash: 10 });
+    let row = marketRow(g);
+    assert.match(row.textContent, /No (cash|coins)/);
+    assert.match(btnByText(row, /^BUY$/).getAttribute('title'), /No (cash|coins)/);
+    assert.match(btnByText(row, /^MAX$/).getAttribute('title'), /No (cash|coins)/);
+    setMarket(g, { price: 100, avail: 5, cash: 1000, coat: 0 });
+    assert.match(btnByText(marketRow(g), /^BUY$/).getAttribute('title'), /No room/);
+    setMarket(g, { price: 100, avail: 5, cash: 1000 });
+    row = marketRow(g);
+    assert.ok(!/No (cash|coins|room)/.test(row.textContent));
+    assert.equal(btnByText(row, /^BUY$/).getAttribute('title'), null);
+  });
+
+  test(`${name}: the score row of the run just played is marked, others are not`, () => {
+    const g = newGame(name, noEvents);
+    g.run('G.cash = 5e6; endGame()');
+    const html = g.el('highScoreTable').innerHTML;
+    assert.equal((html.match(/aria-current="true"/g) || []).length, 1);
+    assert.match(html, /\(this run\)/);
+    g.run('openHighScores()');
+    assert.equal((g.el('highScoreTableModal').innerHTML.match(/\(this run\)/g) || []).length, 1);
+    // after a reload nothing is current
+    const stored = g.run(`localStorage.getItem('${name}_scores')`);
+    const g2 = loadGame(name, { storage: { [name + '_scores']: stored } });
+    g2.run("renderHighScores(loadScores(), 'highScoreTable')");
+    assert.ok(!/\(this run\)/.test(g2.el('highScoreTable').innerHTML));
+    assert.ok(/"id":"[a-z0-9-]+"/.test(stored));
+  });
+
+  test(`${name}: cleanScores keeps a valid id, drops a bad id (not the entry), old scores stay valid`, () => {
+    const g = loadGame(name);
+    const base = { net: 5, days: 30, cash: 2000, debt: 5000, interest: 1.1, date: '1/1/2026' };
+    g.ctx.__raw = [{ ...base, id: 'abc-1z' }, { ...base, id: '<b>x</b>' }, { ...base, id: 5 }, { ...base, id: 'a'.repeat(41) }, { ...base }];
+    const out = JSON.parse(g.run('JSON.stringify(cleanScores(__raw))'));
+    assert.equal(out.length, 5);
+    assert.equal(out[0].id, 'abc-1z');
+    for (const i of [1, 2, 3, 4]) assert.ok(!('id' in out[i]), `entry ${i}`);
+  });
+
+  test(`${name}: importing a backup keeps score ids and does not duplicate them`, () => {
+    const g = newGame(name, noEvents);
+    g.run('G.cash = 5e6; endGame()');
+    const stored = g.run(`localStorage.getItem('${name}_scores')`);
+    const g2 = loadGame(name, { storage: { [name + '_scores']: stored } });
+    g2.el('backupText').value = JSON.stringify({ backup: name, v: 1, scores: JSON.parse(stored) });
+    g2.run('importBackup()');
+    assert.equal(g2.run('loadScores().length'), 1);
+    assert.ok(g2.run('loadScores()[0].id'));
+  });
+}
