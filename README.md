@@ -138,6 +138,12 @@ and each score shows the title you ended on. The game-over screen shows the list
 played; the SCORES button lets you pick any theme and difficulty, or all of them. Scores saved by older
 versions have no theme, so they show under every theme.
 
+**Backup and restore.** Browsers can clear saved data. Open SCORES, then BACKUP & RESTORE: EXPORT copies
+your scores and any game in progress (with its settings and report-card stats) as one line of text. Paste
+it back and press IMPORT to restore it, in the same game only (a Dope Wars backup does not load into Candy
+Wars). Imported scores join the ones already there; a saved game in the backup replaces the game in
+progress after a second IMPORT press. A backup is checked like a save, so a damaged one imports nothing.
+
 ---
 
 ## License
