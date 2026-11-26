@@ -127,6 +127,11 @@
     .drug-name { font-size: 18px; font-weight: bold; color: var(--text); }
     .drug-alias { color: var(--muted); font-size: 15px; }
     .drug-avail { font-size: 15px; color: var(--muted); }
+    .drug-seen { grid-column: 1 / -1; margin-top: -4px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pb-item { margin-bottom: 12px; }
+    .pb-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+    .pb-low { color: var(--green); font-size: 11px; }
+    .pb-high { color: var(--red); font-size: 11px; }
     .drug-price { font-size: 18px; color: var(--green); min-width: 75px; text-align: right; }
     .drug-price.high { color: var(--red); }
     .buy-group { display: flex; align-items: center; gap: 3px; }
@@ -439,7 +444,7 @@
     </div>
 
     <hr class="div">
-    <div class="panel-title">Market</div>
+    <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Market<button class="qty-btn" id="priceBookBtn" style="display:none;font-size:13px;padding:6px 10px;min-height:36px;letter-spacing:1px" aria-label="Open the price book" onclick="openPriceBook()">📒 PRICE BOOK</button></div>
     <div id="orderLine" class="order-line hidden"></div>
     <div id="marketList"></div>
   </div>
@@ -533,6 +538,16 @@
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Store product off your body. Busts and muggers never reach it, but break-ins happen. Rent is $200 a day.</div>
     <div id="safehouseList"></div>
     <button class="modal-ok" id="safehouseClose" style="margin-top:14px;width:100%" onclick="closeSafehouse()">CLOSE</button>
+  </div>
+</div>
+
+<!-- PRICE BOOK MODAL -->
+<div class="overlay hidden" id="priceBookOverlay">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="priceBookTitle" style="max-width:520px;text-align:left;max-height:90vh;overflow-y:auto">
+    <div id="priceBookTitle" class="modal-title" style="margin-bottom:12px">PRICE BOOK</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">The last price you saw for each drug in each city.</div>
+    <div id="priceBookList"></div>
+    <button class="modal-ok" id="priceBookClose" style="margin-top:14px;width:100%" onclick="closePriceBook()">CLOSE</button>
   </div>
 </div>
 
@@ -650,6 +665,9 @@
       <div class="help-h">SAFE HOUSE</div>
       <div style="margin-bottom:12px">Buy the <strong>Safe House</strong> from the Black Market ($4,000), then tap <strong>SAFE HOUSE</strong> next to Your Stash, or STORE / TAKE on a stash row, to move product off your body from any city. Stored product is safe from busts and muggers and takes no coat space. Rent is $200 on every trip that uses up a day (not a free car trip), and on those trips there is a 5% chance of a break-in that takes 25–50% of one stored item. Product still in the safe house at the end counts for nothing, the same as an unsold stash.</div>
 
+      <div class="help-h">PRICE BOOK</div>
+      <div style="margin-bottom:12px">Every market you see is remembered. Own the <strong id="helpBurner">Burner Phone</strong> and each market row shows the best price you have seen for that drug in another city and how long ago; <strong>PRICE BOOK</strong> by the Market title lists every price you remember, cheapest and dearest marked.</div>
+
       <div class="help-h">CITY SPECIALTIES</div>
       <div style="margin-bottom:12px">Each city has a specialty drug (shown as ★ on the city button) that is always available, priced ~20% cheaper, and stocked in larger quantities than elsewhere.</div>
 
@@ -766,7 +784,7 @@
       ],
       upgrades: [
         { id:'gun',      icon:'🔫', short:'Gun',     label:'9mm Pistol',       desc:'Halves bust losses. 60% chance to scare off muggers.' },
-        { id:'burner',   icon:'📱', short:'Burner',  label:'Burner Phone',     desc:'Better connect info — nearly full drug selection every market.' },
+        { id:'burner',   icon:'📱', short:'Burner',  label:'Burner Phone',     desc:'Better connect info — nearly full drug selection every market. Remembers every price you see.' },
         { id:'car',      icon:'🚗', short:'Car',     label:'Stolen Honda',     desc:'1 free trip per day — travel once without losing a day or accruing interest.' },
         { id:'supplier', icon:'📞', short:'Connect', label:'Supplier Contact', desc:'Once per day, buy any drug at 25% off (up to half the available supply).' },
       ],
@@ -817,7 +835,7 @@
       ],
       upgrades: [
         { id:'gun',      icon:'🔫', short:'Piece',   label:'Saturday Night Special', desc:'Halves bust losses. 60% chance to scare off muggers.' },
-        { id:'burner',   icon:'📟', short:'Pager',   label:'Pager',                  desc:'Better connect info — nearly full selection every market.' },
+        { id:'burner',   icon:'📟', short:'Pager',   label:'Pager',                  desc:'Better connect info — nearly full selection every market. Remembers every price you see.' },
         { id:'car',      icon:'🚤', short:'Boat',    label:'Go-Fast Boat',           desc:'1 free trip per day — run the coast without losing a day or accruing interest.' },
         { id:'supplier', icon:'📋', short:'Cartel',  label:'Cartel Contact',         desc:'Once per day, buy any drug at 25% off (up to half the available supply).' },
       ],
@@ -868,7 +886,7 @@
       ],
       upgrades: [
         { id:'gun',      icon:'🔪', short:'Shank',   label:'Flick Knife',      desc:'Halves bust losses. 60% chance to scare off muggers.' },
-        { id:'burner',   icon:'📱', short:'Burner',  label:'Burner',           desc:'Better connect info — nearly full selection every market.' },
+        { id:'burner',   icon:'📱', short:'Burner',  label:'Burner',           desc:'Better connect info — nearly full selection every market. Remembers every price you see.' },
         { id:'car',      icon:'🛵', short:'Moped',   label:'Moped',            desc:'1 free trip per day — ride out without losing a day or accruing interest.' },
         { id:'supplier', icon:'🤝', short:'Connect', label:'Street Connect',   desc:'Once per day, buy any drug at 25% off (up to half the available supply).' },
       ],
@@ -919,7 +937,7 @@
       ],
       upgrades: [
         { id:'gun',      icon:'🔫', short:'Iron',    label:'Colt Revolver',    desc:'Halves losses when caught. 60% chance to scare off outlaws.' },
-        { id:'burner',   icon:'📰', short:'Wire',    label:'Telegraph Wire',   desc:'Better market intel — nearly full selection at every trading post.' },
+        { id:'burner',   icon:'📰', short:'Wire',    label:'Telegraph Wire',   desc:'Better market intel — nearly full selection at every trading post. Remembers every price you see.' },
         { id:'car',      icon:'🐴', short:'Horse',   label:'Horse',            desc:'1 free ride per day — travel once without losing a day or accruing interest.' },
         { id:'supplier', icon:'🤠', short:'Fence',   label:'Fence Contact',    desc:'Once per day, buy any goods at 25% off (up to half the available supply).' },
       ],
@@ -993,6 +1011,7 @@
     const [t1, t2, t3] = titleTiers();
     document.getElementById('helpTiers').textContent = `KINGPIN! over ${fmt(t1)}, MADE MAN over ${fmt(t2)}, STREET HUSTLER over ${fmt(t3)}, SURVIVOR above $0`;
     document.getElementById('helpRate').textContent = Math.round((SETTINGS.interest - 1) * 100) + '%/day';
+    document.getElementById('helpBurner').textContent = UPGRADES.find(u => u.id === 'burner').label;
     document.getElementById('helpUpgrades').innerHTML = UPGRADES.map(u => `${u.icon} <strong>${u.label} (${fmt(u.price)})</strong> — ${u.desc}`).join('<br>');
     document.getElementById('helpOverlay').classList.remove('hidden');
     document.getElementById('helpClose').focus();
@@ -1221,6 +1240,7 @@
       tippedCity: null,   tippedExpiry: 0,
       pendingFireSale: null,
       order: null,
+      seen: {},
       hasGun: false, hasBurner: false, hasCar: false, hasSupplier: false, hasSafehouse: false,
     };
     document.getElementById('gameOver').classList.add('hidden');
@@ -1264,6 +1284,46 @@
         ? rnd(60, 120) + accumSpec
         : rnd(10, 60)  + accumNormal;
     });
+  }
+
+  /* ─── PRICE MEMORY ─── */
+  // G.seen[city][item] = {p, d}: the last price shown for an item in a city, and the day it was shown.
+  // Recorded on every market render (what the player saw, headlines included), burner or not;
+  // shown only with the burner: a hint under each market row and the price book modal.
+  function recordSeen() {
+    const row = G.seen[G.city] || (G.seen[G.city] = {});
+    Object.keys(G.prices).forEach(name => { const p = G.prices[name]; if (isNum(p) && p > 0) row[name] = { p, d: G.day }; });
+  }
+  const seenAge = d => { const n = G.day - d; return n <= 0 ? 'today' : n === 1 ? '1 day ago' : n + ' days ago'; };
+  function bestSeen(name) {   // the dearest price remembered for an item in another city, latest first on a tie
+    let best = null;
+    CITIES.forEach(c => {
+      const e = c.name !== G.city && G.seen[c.name] && G.seen[c.name][name];
+      if (e && (!best || e.p > best.p || (e.p === best.p && e.d > best.d))) best = { city: c.name, p: e.p, d: e.d };
+    });
+    return best;
+  }
+  function openPriceBook() {
+    if (!G.hasBurner) { addLog(`No ${UPGRADES.find(u => u.id === 'burner').label} yet — buy one from the shop.`, 'bad'); return; }
+    renderPriceBook();
+    document.getElementById('priceBookOverlay').classList.remove('hidden');
+    document.getElementById('priceBookClose').focus();
+  }
+  function closePriceBook() {
+    document.getElementById('priceBookOverlay').classList.add('hidden');
+  }
+  function renderPriceBook() {
+    const html = DRUGS.map(d => {
+      const list = CITIES.filter(c => G.seen[c.name] && G.seen[c.name][d.name]).map(c => ({ city: c.name, ...G.seen[c.name][d.name] }));
+      if (!list.length) return '';
+      const lo = Math.min(...list.map(e => e.p)), hi = Math.max(...list.map(e => e.p));
+      const rows = list.map(e => {
+        const tag = lo === hi ? '' : e.p === lo ? ' <span class="pb-low">cheapest</span>' : e.p === hi ? ' <span class="pb-high">dearest</span>' : '';
+        return `<div class="pb-row"><span>${esc(e.city)}${e.city === G.city ? ' (here)' : ''}</span><span>${fmt(e.p)} · ${seenAge(e.d)}${tag}</span></div>`;
+      }).join('');
+      return `<div class="pb-item"><div class="drug-name" style="font-size:15px">${esc(d.name)}</div>${rows}</div>`;
+    }).join('');
+    document.getElementById('priceBookList').innerHTML = html || '<div style="color:var(--muted)">Nothing seen yet. Hit some markets.</div>';
   }
 
   /* ─── EVENTS ─── */
@@ -1741,7 +1801,7 @@
   /* ─── UPGRADES ─── */
   const UPGRADES = [
     { id:'gun',      icon:'🔫', short:'Gun',     label:'9mm Pistol',       price:1500, desc:'Halves bust losses. 60% chance to scare off muggers.' },
-    { id:'burner',   icon:'📱', short:'Burner',  label:'Burner Phone',     price:500,  desc:'Better connect info — nearly full drug selection every market.' },
+    { id:'burner',   icon:'📱', short:'Burner',  label:'Burner Phone',     price:500,  desc:'Better connect info — nearly full drug selection every market. Remembers every price you see.' },
     { id:'car',      icon:'🚗', short:'Car',     label:'Stolen Honda',     price:3000, desc:'1 free trip per day — travel once without losing a day or accruing interest.' },
     { id:'supplier', icon:'📞', short:'Connect', label:'Supplier Contact', price:2000, desc:'Once per day, buy any drug at 25% off (up to half the available supply).' },
     { id:'safehouse',icon:'🏚️', short:'Safe House', label:'Safe House',     price:4000, desc:'Store product off your body: busts and muggers never touch it. $200 rent a day, and break-ins happen.' },
@@ -2013,6 +2073,14 @@
     if (st.best !== null && !(isObj(st.best) && items.has(st.best.drug) && isNum(st.best.qty) && isNum(st.best.profit))) return null;
     const o = s.order, posInt = v => Number.isInteger(v) && v > 0; // a bad or missing order is dropped, not the save
     if (!(isObj(o) && items.has(o.item) && places.has(o.city) && ['qty', 'pay', 'until'].every(k => posInt(o[k])))) s.order = null;
+    const seen = {}; // price memory: bad cities and entries are dropped, not the save
+    if (isObj(s.seen)) Object.keys(s.seen).forEach(city => {
+      const m = s.seen[city], row = {};
+      if (!places.has(city) || !isObj(m)) return;
+      Object.keys(m).forEach(k => { const e = m[k]; if (items.has(k) && isObj(e) && isNum(e.p) && e.p > 0 && posInt(e.d) && e.d <= s.day) row[k] = { p: e.p, d: e.d }; });
+      if (Object.keys(row).length) seen[city] = row;
+    });
+    s.seen = seen;
     const fs = s.pendingFireSale;
     if (fs !== null && fs !== undefined && !(isObj(fs) && items.has(fs.drug) && isNum(fs.qty) && isNum(fs.price))) return null;
     return s;
@@ -2262,6 +2330,8 @@
   }
 
   function renderMarket() {
+    recordSeen();
+    document.getElementById('priceBookBtn').style.display = G.hasBurner ? '' : 'none';
     const ml = document.getElementById('marketList');
     ml.innerHTML = '';
     const hasSpace = (G.coat - carried()) > 0;
@@ -2285,6 +2355,8 @@
         ? `<button class="qty-btn" aria-label="Supplier buy ${d.name}" onclick="supplierBuy('${d.name}')" style="border-color:#4a3a7a;color:#b090f0" ${canConnect ? '' : 'disabled'} title="Buy at 25% off via connect">${isBurned ? 'BURNED' : G.supplierUsedToday ? 'USED' : 'CONNECT'}</button>`
         : '';
 
+      const best = G.hasBurner ? bestSeen(d.name) : null;
+      const seenHTML = best ? `<div class="drug-seen">best seen: ${fmt(best.p)} in ${esc(best.city)}, ${seenAge(best.d)}</div>` : '';
       const row = document.createElement('div');
       row.className = 'drug-row';
       row.innerHTML = `
@@ -2298,7 +2370,7 @@
           <button class="qty-btn" aria-label="Buy ${d.name}" onclick="buyDrug('${d.name}')" ${disabledAttr}>BUY</button>
           <button class="qty-btn" aria-label="Buy max ${d.name}" onclick="buyMax('${d.name}')" style="border-color:#3a5a2a;color:var(--green)" title="Buy as much as possible" ${disabledAttr}>MAX</button>
           ${connectBtn}
-        </div>`;
+        </div>${seenHTML}`;
       ml.appendChild(row);
     });
     if (!ml.children.length) {
@@ -2422,6 +2494,7 @@
       closeHelp();
       closeHighScores();
       if (typeof closeSafehouse === 'function') closeSafehouse();
+      closePriceBook();
     }
   });
 

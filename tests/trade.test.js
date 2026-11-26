@@ -648,3 +648,117 @@ for (const name of GAMES) {
     });
   }
 }
+
+// ---------- price memory (G.seen) and the price book ----------
+// A known memory: the current city is cities[0] on day 4; item a was seen in cities[1] and [2].
+function memory(name, burner) {
+  const g = newGame(name, noEvents);
+  const cities = g.run('CITIES.map(c => c.name)');
+  const [a, b] = g.run('DRUGS.map(d => d.name)');
+  g.ctx.__seen = {
+    [cities[1]]: { [a]: { p: 100, d: 1 }, [b]: { p: 40, d: 3 } },
+    [cities[2]]: { [a]: { p: 300, d: 2 } },
+    [cities[0]]: { [a]: { p: 999, d: 3 } },
+  };
+  g.run(`G.seen = __seen; G.day = 4; G.city = ${J(cities[0])}; G.hasBurner = ${burner};
+    G.prices = { ${J(a)}: 50, ${J(b)}: 60 }; G.market = { ${J(a)}: 5, ${J(b)}: 5 }; renderMarket();`);
+  return { g, cities, a, b };
+}
+const hints = g => g.el('marketList').querySelectorAll('.drug-seen').map(e => e.textContent);
+
+for (const name of GAMES) {
+  test(`${name}: arriving records every on-sale item with its shown price and the day`, () => {
+    const g = newGame(name, noEvents);
+    const start = g.run('G.city');
+    assert.deepEqual(Object.keys(g.run(`G.seen[${J(start)}]`)).sort(), Object.keys(g.run('G.prices')).sort());
+    const dest = g.run('CITIES[1].name');
+    g.call('travel', dest);
+    const prices = g.run('G.prices'), seen = g.run(`G.seen[${J(dest)}]`);
+    assert.ok(Object.keys(prices).length > 0);
+    assert.deepEqual(Object.keys(seen).sort(), Object.keys(prices).sort());
+    for (const k of Object.keys(prices)) assert.deepEqual({ ...seen[k] }, { p: prices[k], d: 2 }, k);
+    assert.equal(g.run(`G.seen[${J(start)}] !== undefined`), true, 'the first city is still remembered');
+  });
+
+  test(`${name}: the market hint shows the best price seen in another city and its age`, () => {
+    const { g, cities } = memory(name, true);
+    assert.deepEqual(hints(g), [
+      `best seen: ${g.run('fmt(300)')} in ${cities[2]}, 2 days ago`,
+      `best seen: ${g.run('fmt(40)')} in ${cities[1]}, 1 day ago`,
+    ]);
+    assert.equal(g.run('seenAge(4)'), 'today');
+    assert.equal(g.el('priceBookBtn').style.display, '');
+  });
+
+  test(`${name}: no hint and no PRICE BOOK without the info upgrade`, () => {
+    const { g } = memory(name, false);
+    assert.deepEqual(hints(g), []);
+    assert.equal(g.el('priceBookBtn').style.display, 'none');
+    g.run('openPriceBook()');
+    assert.equal(g.hidden('priceBookOverlay'), true);
+  });
+
+  test(`${name}: buying the info upgrade reveals what was seen before it`, () => {
+    const g = newGame(name, noEvents);
+    const first = g.run('G.city'), dest = g.run('CITIES[1].name');
+    const firstPrices = g.run('G.prices');
+    g.call('travel', dest);
+    assert.equal(g.el('priceBookBtn').style.display, 'none');
+    g.run('G.cash = 100000');
+    g.call('buyUpgrade', 'burner');
+    assert.equal(g.el('priceBookBtn').style.display, '');
+    g.run('openPriceBook()');
+    assert.equal(g.hidden('priceBookOverlay'), false);
+    const text = g.el('priceBookList').textContent;
+    assert.ok(text.includes(first) && text.includes(dest), 'both cities listed');
+    const [item, price] = Object.entries(firstPrices)[0];
+    assert.ok(text.includes(item) && text.includes(g.run(`fmt(${price})`) + ' · 1 day ago'), 'the earlier price and its age');
+    g.key('Escape');
+    assert.equal(g.hidden('priceBookOverlay'), true);
+  });
+
+  test(`${name}: the price book marks the cheapest and dearest city per item`, () => {
+    const { g, cities, a } = memory(name, true);
+    g.run('openPriceBook()');
+    const item = g.el('priceBookList').querySelectorAll('.pb-item').find(e => e.textContent.startsWith(a));
+    const rows = item.querySelectorAll('.pb-row').map(r => r.textContent);
+    assert.equal(rows.length, 3);
+    assert.ok(rows.find(r => r.startsWith(cities[0])).includes('(here)') && rows.find(r => r.startsWith(cities[0])).includes('cheapest'));
+    assert.ok(rows.find(r => r.startsWith(cities[2])).includes('dearest'));
+    assert.ok(!/cheapest|dearest/.test(rows.find(r => r.startsWith(cities[1]))));
+  });
+
+  test(`${name}: cleanSave drops bad price-memory cities and entries and keeps the rest`, () => {
+    const g = newGame(name, noEvents);
+    const cities = g.run('CITIES.map(c => c.name)');
+    const [a, b, c] = g.run('DRUGS.map(d => d.name)');
+    g.run('G.day = 5; saveGame()');
+    const base = JSON.parse(g.localStorage.getItem(name + '_game'));
+    base.seen = {
+      '<img src=x>': { [a]: { p: 10, d: 1 } },                 // unknown city
+      [cities[1]]: 'nope',                                        // not an object
+      [cities[2]]: {
+        [a]: { p: 10, d: 2 },                                     // kept
+        '<b>x</b>': { p: 10, d: 2 },                              // unknown item
+        [b]: { p: -5, d: 2 },                                     // bad price
+        [c]: { p: 10, d: 6 },                                     // future day
+      },
+      [cities[3]]: { [a]: { p: 'NaN', d: 1 }, [b]: { p: 20, d: 1.5 } }, // nothing good left
+    };
+    g.ctx.__s = base;
+    const out = g.run('cleanSave(__s, SETTINGS.theme)');
+    assert.ok(out, 'the save is kept');
+    assert.equal(JSON.stringify(out.seen), JSON.stringify({ [cities[2]]: { [a]: { p: 10, d: 2 } } }));
+  });
+
+  test(`${name}: an old save without price memory loads with an empty one`, () => {
+    const g = newGame(name, noEvents);
+    g.run('saveGame()');
+    const old = JSON.parse(g.localStorage.getItem(name + '_game'));
+    delete old.seen;
+    g.localStorage.setItem(name + '_game', JSON.stringify(old));
+    assert.equal(g.run('G = {}; loadSavedGame()'), true);
+    const here = g.run('G.city');
+    assert.deepEqual(Object.keys(g.run('G.seen')), [here], 'only the market shown on load is remembered');
+  });
+}

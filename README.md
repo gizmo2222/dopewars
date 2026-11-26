@@ -41,12 +41,14 @@ Upgrade names vary by theme, but every version has the same five:
 | Role | Cost | Benefit |
 |---|---|---|
 | Protection | $1,500 | Halves inspection/bust losses · 60% chance to scare off threats |
-| Info | $500 | Nearly full item selection every market visit |
+| Info | $500 | Nearly full item selection every market visit · shows your price memory |
 | Transport | $3,000 | 1 free trip/day — no day lost, no interest accrued |
 | Supplier | $2,000 | Once per day, buy any item at 25% off (up to half available supply) |
 | Storage (Safe House / Secret Treehouse) | $4,000 | Store goods off your body, where busts and muggers never reach them. Costs $200 a day in rent (upkeep), charged only on trips that use up a day, and each such trip has a 5% chance of a break-in that takes 25–50% of one stored item |
 
 Stored goods free up coat (bag) space, and taking them back keeps what you paid for them, so profit on a later sale is still measured against the original cost. Stored goods count for nothing at the end, the same as goods you carry: sell everything before the last day.
+
+**Price memory.** The game remembers the last price you saw for every item in every location, and the day you saw it. With the Info upgrade each market row shows the best price you have seen for that item elsewhere (`best seen: $X in City, N days ago`), and PRICE BOOK (Candy Wars: PRICE NOTES) by the market title lists every remembered price, cheapest and dearest marked. Memory builds from day 1, so buying the upgrade later shows what you have already seen.
 
 ### Location Specialties
 
