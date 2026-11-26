@@ -36,15 +36,15 @@ Click the **Cash** or **Debt** labels in the Finances panel to deposit, withdraw
 
 ### Upgrades
 
-Upgrade names vary by theme, but every version has the same five:
+Upgrade names vary by theme, but every version has the same five. Each one costs its base price doubled once for every one of these five you already own (own two, and the next costs 4x its base). Coat (bag) upgrades do not count; the coat has its own doubling price. Every upgrade also has a downside:
 
-| Role | Cost | Benefit |
-|---|---|---|
-| Protection | $1,500 | Halves inspection/bust losses · 60% chance to scare off threats |
-| Info | $500 | Nearly full item selection every market visit · shows your price memory |
-| Transport | $3,000 | 1 free trip/day — no day lost, no interest accrued |
-| Supplier | $2,000 | Once per day, buy any item at 25% off (up to half available supply) |
-| Storage (Safe House / Secret Treehouse) | $4,000 | Store goods off your body, where busts and muggers never reach them. Costs $200 a day in rent (upkeep), charged only on trips that use up a day, and each such trip has a 5% chance of a break-in that takes 25–50% of one stored item |
+| Role | Base cost | Benefit | Trade-off |
+|---|---|---|---|
+| Protection | $1,500 | Halves inspection/bust losses · 60% chance to scare off threats | Busts (inspections) are 1.5x as likely to be the random event while you own it |
+| Info | $500 | Nearly full item selection every market visit · shows your price memory | 4% chance on each trip that uses up a day that it is lost (traced / goes missing); buy it again at the current price. Price memory is kept |
+| Transport | $3,000 | 1 free trip/day — no day lost, no interest accrued | Each bust (inspection) has a 25% chance to impound it (take it away) |
+| Supplier | $2,000 | Once per day, buy any item at 25% off (up to half available supply) | Each deal has a 10% chance to burn the contact (decline the card) for 3 days, as the late-game event does |
+| Storage (Safe House / Secret Treehouse) | $4,000 | Store goods off your body, where busts and muggers never reach them | Costs $200 a day in rent (upkeep), charged only on trips that use up a day, and each such trip has a 5% chance of a break-in that takes 25–50% of one stored item |
 
 Stored goods free up coat (bag) space, and taking them back keeps what you paid for them, so profit on a later sale is still measured against the original cost. Stored goods count for nothing at the end, the same as goods you carry: sell everything before the last day.
 

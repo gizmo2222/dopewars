@@ -127,7 +127,10 @@ function traderAct(g, o) {
       // the safehouse (B6) is left out on purpose so these numbers stay comparable with earlier runs
       const want = [['burner', 3], ['car', 3], ['supplier', 4], ['gun', 6]];
       want.forEach(([id, k]) => { const u = UPGRADES.find(x => x.id === id);
-        if (!G[upgradeKey(id)] && G.cash >= u.price * k && G.day < G.maxDays - 5) { buyUpgrade(id); __m.upgrades[id] = G.day; } });
+        // B12: each upgrade costs more for every one owned, and the burner and car can be lost (then rebought)
+        const price = typeof upgradePrice === 'function' ? upgradePrice(u) : u.price;
+        if (!G[upgradeKey(id)] && G.cash >= price * k && G.day < G.maxDays - 5) { buyUpgrade(id); __m.upgrades[id] = __m.upgrades[id] || G.day; } });
+      if (!__m.allUpgradesDay && want.every(([id]) => G[upgradeKey(id)])) __m.allUpgradesDay = G.day;
       while (G.cash >= coatUpgradePrice() * 4 && G.day < G.maxDays - 3) { buyCoatUpgrade(); __m.upgrades.coat = (__m.upgrades.coat || 0) + 1; }
     }
     if (o.borrow && G.day < G.maxDays - 5) { const r = DAILY_BORROW_LIMIT - G.borrowedToday; if (r > 0) BOT.input('borrow', r); }
@@ -265,11 +268,13 @@ function summarize(rows) {
     const cleared = rs.filter(r => r.debtClearedDay).map(r => r.debtClearedDay);
     out.push(`| ${key} | ${av(r => r.fireOffered)} | ${av(r => r.fireTaken)} | ${av(r => r.fireUnits)} | ${av(r => r.coatOffered)} | ${av(r => r.coatAffordable)} | ${av(r => r.coatTaken)} | ${av(r => r.bustUnits)} | ${av(r => r.bustValue)} | ${av(r => r.mugged)} | ${av(r => r.shark)} | ${av(r => r.interest)} | ${av(r => r.tippedBusts)} | ${av(r => r.leftover)} | ${cleared.length ? pct(cleared, 0.5) + ' (' + Math.round(100 * cleared.length / rs.length) + '%)' : '-'} |`);
   }
-  out.push('\n## Upgrade purchases (trader, leverage): share of games and median day\n');
+  out.push('\n## Upgrade purchases (trader, leverage): share of games and median day of the first buy\n');
   for (const st of ['trader', 'leverage']) {
     const rs = rows.filter(r => r.strategy === st); if (!rs.length) continue;
     const parts = ['burner', 'car', 'supplier', 'gun'].map(id => { const d = rs.filter(r => r.upgrades[id]).map(r => r.upgrades[id]); return `${id} ${Math.round(100 * d.length / rs.length)}%${d.length ? ' d' + pct(d, 0.5) : ''}`; });
     parts.push('coat upgrades avg ' + (rs.reduce((s, r) => s + (r.upgrades.coat || 0), 0) / rs.length).toFixed(1));
+    const all = rs.filter(r => r.allUpgradesDay).map(r => r.allUpgradesDay);
+    parts.push(`all four owned ${Math.round(100 * all.length / rs.length)}%${all.length ? ' by d' + pct(all, 0.5) : ''}`);
     out.push(`- ${st}: ${parts.join(', ')}`);
   }
   out.push('\n## Trader: upgrades owned vs median net (medium)\n');

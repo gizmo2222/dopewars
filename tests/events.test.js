@@ -159,6 +159,48 @@ for (const name of GAMES) {
     assert.equal(Number(T.bust.exec(g.top())[1]), 0);
   });
 
+  /* ───────── B12: gun draws busts, a bust can impound the car ───────── */
+  test(`${name}: carrying the gun makes the bust 1.5x as likely in the event pick`, () => {
+    const pick = (gun, r) => {
+      const g = fresh(name, { hasGun: gun });
+      g.run('SETTINGS.events = 1');
+      g.rig([0, r]);
+      g.run('maybeEvent()');
+      return g.el('eventTitle').textContent;
+    };
+    const g = fresh(name);
+    const bust = g.run("EVENTS[EVENTS.findIndex(e => e.type === 'bust')].title");
+    assert.equal(g.run("EVENTS.findIndex(e => e.type === 'bust')"), 0);
+    const n = g.run('EVENTS.length');
+    const edge = 1.5 / (n + 0.5); // armed bust share of the weighted pick
+    assert.equal(pick(false, 0.15), g.run('EVENTS[1].title'), 'unarmed: 0.15 is past the bust slot (1/9)');
+    assert.equal(pick(true, 0.15), bust, 'armed: 0.15 is inside the bust slot (1.5/9.5)');
+    assert.equal(pick(true, edge - 0.001), bust);
+    assert.equal(pick(true, edge + 0.001), g.run('EVENTS[1].title'));
+    assert.equal(pick(true, 0.999), g.run('EVENTS[EVENTS.length - 1].title'));
+  });
+
+  test(`${name}: a bust impounds the car on a roll below 25% and says so`, () => {
+    const label = fresh(name).run("UPGRADES.find(u => u.id === 'car').label");
+    const g = fresh(name, { stash: { A: 10 }, hasCar: true });
+    g.rig([0.2499]);
+    g.run("applyEvent('bust')");
+    assert.equal(g.run('G.hasCar'), false);
+    assert.ok(T.bust.test(g.top()) && g.top().includes(label) && g.top().endsWith('.'), g.top());
+    const h = fresh(name, { stash: { A: 10 }, hasCar: true });
+    h.rig([0.25]);
+    h.run("applyEvent('bust')");
+    assert.equal(h.run('G.hasCar'), true);
+    assert.ok(!h.top().includes(label), h.top());
+  });
+
+  test(`${name}: a bust without the car rolls nothing for it`, () => {
+    const g = fresh(name, { stash: { A: 10 } });
+    g.rig([0.01, 0.77]);
+    g.run("applyEvent('bust')");
+    assert.equal(g.run('rand()'), 0.01, 'the rigged roll is still queued');
+  });
+
   /* ───────── surge / cheap ───────── */
   test(`${name}: surge multiplies every price by 1.5 plus a random 0..1`, () => {
     const g = fresh(name, { prices: { A: 100, B: 200 } });
