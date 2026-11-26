@@ -293,6 +293,11 @@
     .go-title { font-family: 'Fredoka One', cursive; font-size: 52px; color: var(--accent); line-height: 1; margin-bottom: 10px; }
     .go-score { font-size: 13px; line-height: 2; margin-bottom: 24px; color: var(--text); }
     .go-score strong { color: var(--accent); font-size: 16px; }
+    .go-report { text-align: left; font-size: 13px; max-width: 380px; margin: 0 auto 20px; border-top: 1px solid var(--border); padding-top: 14px; }
+    .go-report .rc-title { font-family: 'Fredoka One', cursive; font-size: 20px; color: var(--accent); letter-spacing: 2px; text-align: center; margin-bottom: 6px; }
+    .go-report .rc-sub { color: var(--muted); font-size: 11px; letter-spacing: 1px; margin-top: 10px; }
+    .go-report .rc-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+    .go-report .rc-row span:last-child { font-weight: bold; text-align: right; }
 
     /* INPUT DIALOG */
     .input-overlay { z-index: 150; }
@@ -655,6 +660,7 @@
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px">
       <button class="modal-ok" id="playAgain" onclick="document.getElementById('gameOver').classList.add('hidden');openSettings()">PLAY AGAIN</button>
     </div>
+    <div class="go-report" id="goReport"></div>
     <div style="border-top:1px solid var(--border);padding-top:14px">
       <div style="font-family:'Fredoka One',cursive;font-size:20px;color:var(--accent);letter-spacing:2px;margin-bottom:8px">HIGH SCORES</div>
       <div id="highScoreCaption" style="color:var(--muted);font-size:12px;margin-bottom:6px"></div>
@@ -1023,6 +1029,8 @@
   const fmt   = n      => '$' + Math.abs(Math.round(n)).toLocaleString();
   const gameInProgress = () => G.day && G.day <= G.maxDays && !G.ended;
   const carried = ()   => Object.values(G.stash).reduce((a, b) => a + b, 0);
+  // Run totals for the game-over report card (B2), saved with the game and checked by cleanSave.
+  const freshStats = () => ({ profit: {}, interest: 0, busts: 0, bustUnits: 0, muggings: 0, mugged: 0, sharked: 0, best: null });
   const citySpecialty = () => (CITIES.find(c => c.name === G.city) || {}).specialty;
 
   /* ─── GAME INIT ─── */
@@ -1036,6 +1044,7 @@
       city: CITIES[0].name, coat: SETTINGS.coat,
       stash: {}, safehouse: {}, prices: {}, prevPrices: {}, market: {},
       avgCost: {},
+      stats: freshStats(),
       borrowedToday: 0,
       carTripsToday: 0,
       supplierUsedToday: false,
@@ -1114,6 +1123,7 @@
         lost += take;
         if (G.stash[k] <= 0) delete G.stash[k];
       });
+      G.stats.busts++; G.stats.bustUnits += lost;
       const heatNote = G.heatDay ? ' (heat day)' : '';
       const gunNote  = G.hasGun  ? ' (hall pass reduced losses)' : '';
       return say(`INSPECTION! Lost ${lost} items to the principal${gunNote}${heatNote}.`, 'bad');
@@ -1137,6 +1147,7 @@
       }
       const take = Math.min(G.cash, rnd(300, 1500));
       G.cash -= take;
+      G.stats.muggings++; G.stats.mugged += take;
       return say(`Bully took ${fmt(take)} from you!`, 'bad');
     } else if (type === 'find') {
       const d = DRUGS[rnd(0, DRUGS.length - 1)];
@@ -1159,6 +1170,7 @@
       const pct  = rnd(10, 25);
       const take = Math.min(G.cash, Math.max(200, Math.round(G.debt * pct / 100)));
       G.cash -= take;
+      G.stats.sharked += take;
       addLog(`Parents collected ${fmt(take)} (${pct}% of what you owe) as a reminder to pay them back.`, 'bad');
     } else if (type === 'bribe') {
       if (G.cash < 200) {
@@ -1276,6 +1288,12 @@
     renderAll();
   }
 
+  // Profit on a sale is against the average cost paid (found goods cost nothing).
+  function recordSale(name, qty, price) {
+    const st = G.stats, profit = (price - (G.avgCost[name] || 0)) * qty;
+    st.profit[name] = (st.profit[name] || 0) + profit;
+    if (!st.best || profit > st.best.profit) st.best = { drug: name, qty, profit };
+  }
   function sellDrug(name) {
     let qty     = readQty('sqty_' + name);
     if (!qty) return;
@@ -1285,6 +1303,7 @@
     if (!price) { addLog("Nobody's buying that here today.", 'bad'); return; }
     if (G.supplierBoughtDrug === name) { addLog(`Can't sell club card candy here. Travel somewhere first.`, 'bad'); return; }
     qty = Math.min(qty, have);
+    recordSale(name, qty, price);
     G.cash += price * qty;
     G.stash[name] -= qty;
     if (G.stash[name] <= 0) { delete G.stash[name]; delete G.avgCost[name]; }
@@ -1408,7 +1427,9 @@
       addLog(`Rode to ${city} for free! (skateboard trip used for today)`, 'good');
     } else {
       G.day++;
-      G.debt = Math.round(G.debt * SETTINGS.interest);
+      const owed = Math.round(G.debt * SETTINGS.interest);
+      G.stats.interest += owed - G.debt;
+      G.debt = owed;
       G.borrowedToday = 0;
       G.carTripsToday = 0;
       G.supplierUsedToday = false;
@@ -1665,6 +1686,14 @@
     }
     const nameOrNone = (v, set) => v === null || v === undefined || set.has(v);
     if (!nameOrNone(s.supplierBoughtDrug, items) || !nameOrNone(s.corneredDrug, items) || !nameOrNone(s.tippedCity, places)) return null;
+    if (s.stats === undefined) s.stats = freshStats(); // saves from before the report card
+    const st = s.stats;
+    if (!isObj(st) || !isObj(st.profit) || !Object.keys(st.profit).every(k => items.has(k) && isNum(st.profit[k]))) return null;
+    const statNums = ['interest', 'busts', 'bustUnits', 'muggings', 'mugged', 'sharked'];
+    if (!statNums.every(k => st[k] === undefined || isNum(st[k]))) return null;
+    statNums.forEach(k => { if (st[k] === undefined) st[k] = 0; });
+    if (st.best === undefined) st.best = null;
+    if (st.best !== null && !(isObj(st.best) && items.has(st.best.drug) && isNum(st.best.qty) && isNum(st.best.profit))) return null;
     const fs = s.pendingFireSale;
     if (fs !== null && fs !== undefined && !(isObj(fs) && items.has(fs.drug) && isNum(fs.qty) && isNum(fs.price))) return null;
     return s;
@@ -1754,6 +1783,24 @@
     return [top * 500, top * 100, top * 20];
   }
 
+  const REPORT_LABELS = {"interest":"Interest added","busts":"Inspections","mugs":"Bullies","shark":"Parents collected"};
+  function reportCard() {
+    const st = G.stats || freshStats(), L = REPORT_LABELS;
+    const signed = n => (n < 0 ? '-' : '+') + fmt(n);
+    const tone = n => n > 0 ? 'var(--green)' : n < 0 ? 'var(--red)' : 'var(--muted)';
+    const row = (label, val, color = 'var(--text)') => `<div class="rc-row"><span>${label}</span><span style="color:${color}">${val}</span></div>`;
+    const items = Object.keys(st.profit).sort((a, b) => st.profit[b] - st.profit[a]);
+    const bad = n => n ? 'var(--red)' : 'var(--muted)';
+    return '<div class="rc-title">REPORT CARD</div><div class="rc-sub">PROFIT BY ITEM</div>' +
+      (items.length ? items.map(k => row(esc(k), signed(st.profit[k]), tone(st.profit[k]))).join('') : row('No sales', '—', 'var(--muted)')) +
+      '<div class="rc-sub">THE RUN</div>' +
+      row('Best trade', st.best ? `${st.best.qty}x ${esc(st.best.drug)} ${signed(st.best.profit)}` : '—', st.best ? tone(st.best.profit) : 'var(--muted)') +
+      row(L.interest, fmt(st.interest), bad(st.interest)) +
+      row(L.busts, `${st.busts} (${st.bustUnits} lost)`, bad(st.busts)) +
+      row(L.mugs, `${st.muggings} (${fmt(st.mugged)})`, bad(st.muggings)) +
+      row(L.shark, fmt(st.sharked), bad(st.sharked));
+  }
+
   /* ─── GAME OVER ─── */
   function endGame() {
     if (G.ended) return;
@@ -1774,6 +1821,7 @@
       `Owe parents: ${fmt(G.debt)}<br><br>` +
       `<strong>Net Worth: ${net < 0 ? '-' : ''}${fmt(net)}</strong><br><br>` +
       flavor;
+    document.getElementById('goReport').innerHTML = reportCard();
 
     const scores = saveScore(net, title);
     document.getElementById('highScoreCaption').textContent = scoreBucket(SETTINGS.theme, currentDiff());
