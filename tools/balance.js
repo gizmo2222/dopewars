@@ -195,7 +195,7 @@ function prng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>
 function popups(g, s, rand) {
   for (let i = 0; i < 20; i++) {
     g.flushTimers();
-    if (g.run('!!G.bust'))            { g.run('G.cash >= G.bust.fine ? payBust() : runBust()'); continue; } // B18: pay when able, else run
+    if (g.run('!!G.bust'))            { g.run('(() => { const v = Object.keys(G.stash).reduce((s, k) => s + G.stash[k] * (G.prices[k] || 0), 0); const f = Math.min(0.9, Math.min(0.9, (G.hasGun ? 0.25 : 0.5) + (G.heatDay ? 0.2 : 0)) + 0.1); return G.cash >= G.bust.fine && G.bust.fine < (1 - G.bust.chance) * f * v ? payBust() : runBust(); })()'); continue; } // B18: pay when the fine is under the expected loss from running, else run
     if (!g.hidden('fireSaleOverlay')) { g.run(s.fire(g, rand) ? 'acceptFireSale()' : 'declineFireSale()'); if (g.run('__m.lastFire !== G.day') && g.run('Object.keys(G.stash).length')) {} continue; }
     if (!g.hidden('coatOverlay'))     { g.run(s.coat(g, rand) ? 'acceptCoatOffer()' : 'declineCoatOffer()'); continue; }
     if (!g.hidden('eventOverlay'))    { g.run('dismissEvent()'); continue; }
