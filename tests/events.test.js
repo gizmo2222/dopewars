@@ -1229,6 +1229,50 @@ for (const name of GAMES) {
     assert.equal(h.run('G.stash[__d]'), 18); // gun 25% + heat 20% + run 10% = 55%
   });
 
+  /* B18 step 2: FIGHT, only with the gun */
+  test(`${name}: FIGHT shows only with the gun, at a flat 65% whatever the coat holds`, () => {
+    const g = caught();
+    assert.equal(g.el('bustFight').classList.contains('hidden'), true);
+    assert.doesNotMatch(g.el('bustMsg').textContent, /fight/);
+    g.run('fightBust()'); // no gun: does nothing
+    assert.equal(g.run('G.stash[__d]'), 40);
+    assert.notEqual(g.run('G.bust'), null);
+    const h = caught({ hasGun: true, coat: 40 });
+    assert.equal(h.el('bustFight').classList.contains('hidden'), false);
+    assert.equal(h.el('bustFight').textContent, 'FIGHT (65%)');
+    assert.match(h.el('bustMsg').textContent, /fight \(65%\).*take your gun/);
+    assert.equal(h.run('G.bust.chance'), 0.3); // a full coat runs at 30%, the fight stays at 65%
+  });
+
+  test(`${name}: a won fight keeps everything, the gun and the car, and is not a bust`, () => {
+    const g = caught({ hasGun: true, hasCar: true });
+    g.rig([0.64]);
+    g.run('fightBust()');
+    assert.equal(g.run('G.stash[__d]'), 40);
+    assert.equal(g.run('G.hasGun'), true);
+    assert.equal(g.run('G.hasCar'), true);
+    assert.equal(g.run('G.stats.busts'), 0);
+    assert.equal(g.run('G.bust'), null);
+    assert.equal(g.hidden('bustOverlay'), true);
+    assert.match(g.top(), /fought them off/);
+  });
+
+  test(`${name}: a lost fight takes the gun, then half the stash plus 10%, and can impound the car`, () => {
+    const g = caught({ hasGun: true, hasCar: true });
+    g.rig([0.65, 0.1]);
+    g.run('fightBust()');
+    assert.equal(g.run('G.hasGun'), false);
+    assert.equal(g.run('G.stash[__d]'), 16); // no gun now: 50% + 10% of 40 taken
+    assert.equal(g.run('G.hasCar'), false);
+    assert.equal(g.run('G.stats.busts'), 1);
+    assert.equal(g.run('G.bust'), null);
+    assert.match(g.logLines().slice(0, 2).join(" "), /took your 9mm Pistol/);
+    const h = caught({ hasGun: true, heatDay: true });
+    h.rig([0.99]);
+    h.run('fightBust()');
+    assert.equal(h.run('G.stash[__d]'), 9); // 50% + heat 20% + 10% = 80% (0.7999.. in floats, so 31 of 40 taken)
+  });
+
   test(`${name}: a failed run costs more than the fine would have`, () => {
     const g = caught();
     const fine = g.run('G.bust.fine');
