@@ -55,7 +55,11 @@ const SCREENS = {
   main:         [START, true],
   'main-play':  [PLAY, true],
   tray:         [PLAY + "toggleTray('debt');", false],
-  event:        [START + "showEvent(EVENTS[0].title || 'EVENT', 'Somebody tipped off the cops. You ditched 12 units running down an alley, and lost $340 in the scramble.');", false],
+  // Each game's own mugger copy, so Candy Wars never shows Dope Wars text.
+  event:        [START + "const e = EVENTS.find(x => x.type === 'mug'); showEvent(e.title, e.msg);", false],
+  bust:         [START + "G.cash = 5000; G.stash[DRUGS[DRUGS.length - 1].name] = 20; openBust({ fine: bustFine(), chance: runChance() });", false],
+  'bust-short': [START + "G.cash = 0; G.stash[DRUGS[0].name] = 20; openBust({ fine: bustFine(), chance: runChance() });", false],
+  'bust-fight': [START + "if (!document.getElementById('bustFight')) throw new Error('skip'); G.hasGun = true; G.cash = 5000; G.stash[DRUGS[DRUGS.length - 1].name] = 20; openBust({ fine: bustFine(), chance: runChance() });", false],
   coat:         [START + 'const r = rand; rand = () => 0.01; maybeCoatOffer(); rand = r;', false],
   firesale:     [START + 'leFireSale();', false],
   safehouse:    [START + "if (typeof openSafehouse === 'function') { G.hasSafehouse = true; G.stash[DRUGS[0].name] = 20; openSafehouse(); } else { throw new Error('skip'); }", false],
