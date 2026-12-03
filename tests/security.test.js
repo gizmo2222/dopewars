@@ -150,7 +150,23 @@ for (const name of GAMES) {
     const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
     assert.ok(m, 'CSP meta tag');
     assert.match(m[1], /default-src 'none'/);
-    assert.ok(m.index < html.indexOf('fonts.googleapis.com/css2'), 'CSP comes before the font stylesheet');
+    assert.ok(m.index < html.indexOf('<style>'), 'CSP comes before the stylesheet');
+  });
+
+  // B15: fonts are embedded, so the page loads nothing from another host
+  test(`${name}: fonts are embedded as data: woff2 and the page names no external host`, () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', name + '.html'), 'utf8');
+    const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)[1];
+    assert.match(csp, /font-src data:;/);
+    assert.match(csp, /style-src 'unsafe-inline';/);
+    assert.doesNotMatch(html, /googleapis|gstatic|<link /);
+    const faces = [...html.matchAll(/@font-face \{ font-family: '([^']+)';[^}]*src: url\(data:font\/woff2;base64,([A-Za-z0-9+/=]+)\)/g)];
+    const want = name === 'dopewars' ? ['Bebas Neue', 'Share Tech Mono'] : ['Fredoka One', 'Nunito'];
+    assert.deepEqual(faces.map(f => f[1]), want);
+    for (const [, fam, data] of faces) {
+      assert.equal(Buffer.from(data, 'base64').subarray(0, 4).toString('latin1'), 'wOF2', fam + ' is woff2');
+      assert.match(html, new RegExp(`font-family: ?'${fam}'`), fam + ' is used');
+    }
   });
 
   // B17: no inline handlers, so script-src allows only the one inline script, by its hash
