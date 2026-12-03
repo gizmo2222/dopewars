@@ -9,7 +9,7 @@ Balance changes run `tools\balance.ps1` before and after.
 Size: S under an hour, M a session, L several sessions. Value: 3 high, 1 low.
 
 **Nick's decisions (2026-11-25):** strike nothing, keep this order, split B18 when it is reached.
-**Do not push.** Pushing `main` deploys the live site, so batches merge into `main` locally and stop there;
+**Deployed 2026-12-03** (B1-B18, run 47210679095). **Do not push** otherwise: pushing `main` deploys the live site, so batches merge into `main` locally and stop there;
 Nick pushes when he chooses (for example with `/land` at the end). This overrides the backlog skill's push step.
 
 | id | item | source | size | value | status |

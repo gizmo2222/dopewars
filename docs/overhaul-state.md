@@ -97,7 +97,18 @@ Base branch: `main` (pushing `main` deploys to metacrystal.com; never push it du
 - Choice made without asking: did the two small fixes in this session instead of starting a worker or workflow,
   because they were three lines per file.
 
+### Backlog land (2026-12-03)
+- `/backlog` worked B1-B18 into local `main`. B19 is still Nick's manual item (deploy key, password rotation,
+  Flask leftovers, history rewrite, checkout v5 to v7); see `docs/BACKLOG.md`.
+- Nick's call: fix the screenshot gap first. `tools/screens.js` gained `bust`, `bust-short` and `bust-fight` (Dope Wars only),
+  and the `event` shot uses each game's own mugger copy (ec65e3f). The suite passes 979/979, all screenshots run, and the layout checks are clean.
+- Pushed `main` (cbf2584..ec65e3f) with Nick's yes. Deploy run 47210679095 succeeded at every step. Both live files
+  are byte-identical to the committed blobs. In Chrome both boot on day 1 with no console errors, and all four fonts load
+  under `font-src data:` with no remote links. No branches or worktrees were left to delete.
+
 ## Deferred (pick up with /backlog)
+
+All 13 items below became backlog rows B1-B19 and are done and deployed, except item 7 (B19, manual).
 
 Each entry: what it is, where, what settles it. Details are in `docs/overhaul-findings.md` (phase noted)
 and `docs/research.md` section 6 (R-numbers).
