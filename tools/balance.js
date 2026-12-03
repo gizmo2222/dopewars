@@ -23,7 +23,7 @@ const PROBE = `
 var __m = { ev:{}, late:{}, head:{}, bustUnits:0, bustValue:0, mugged:0, shark:0, interest:0, borrowed:0,
   fireOffered:0, fireTaken:0, fireUnits:0, coatOffered:0, coatTaken:0, coatAffordable:0, upgrades:{},
   profit:{}, sold:{}, bought:{}, peakNet:-Infinity, debtClearedDay:0, freeTrips:0, tippedBusts:0,
-  ordersOffered:0, ordersFilled:0, orderProfit:0, fined:0, bustsPaid:0, runsWon:0, runsLost:0 };
+  ordersOffered:0, ordersFilled:0, orderProfit:0, fined:0, bustsPaid:0, runsWon:0, runsLost:0, fightsWon:0, fightsLost:0 };
 (function () {
   const wrap = (name, fn) => { const orig = globalThis[name] || eval(name); globalThis[name] = fn(orig); eval(name + ' = globalThis.' + name); };
   wrap('applyEvent', o => function (t) {
@@ -48,6 +48,7 @@ var __m = { ev:{}, late:{}, head:{}, bustUnits:0, bustValue:0, mugged:0, shark:0
     });
     loss('payBust', c0 => { __m.fined += c0 - G.cash; __m.bustsPaid++; });
     loss('runBust', (c0, caught) => { if (caught) __m.runsLost++; else __m.runsWon++; });
+    if (typeof fightBust === 'function') loss('fightBust', (c0, caught) => { if (caught) __m.fightsLost++; else __m.fightsWon++; });
   }
   ['leFireSale', 'leMarketCornered', 'leTipOff', 'leBurnedContact'].forEach(n =>
     wrap(n, o => function () { __m.late[n] = (__m.late[n] || 0) + 1; if (n === 'leFireSale') __m.fireOffered++; return o.apply(this, arguments); }));
@@ -195,7 +196,7 @@ function prng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>
 function popups(g, s, rand) {
   for (let i = 0; i < 20; i++) {
     g.flushTimers();
-    if (g.run('!!G.bust'))            { g.run('(() => { const v = Object.keys(G.stash).reduce((s, k) => s + G.stash[k] * (G.prices[k] || 0), 0); const f = Math.min(0.9, Math.min(0.9, (G.hasGun ? 0.25 : 0.5) + (G.heatDay ? 0.2 : 0)) + 0.1); return G.cash >= G.bust.fine && G.bust.fine < (1 - G.bust.chance) * f * v ? payBust() : runBust(); })()'); continue; } // B18: pay when the fine is under the expected loss from running, else run
+    if (g.run('!!G.bust'))            { g.run('(() => { const v = Object.keys(G.stash).reduce((s, k) => s + G.stash[k] * (G.prices[k] || 0), 0); const h = G.heatDay ? 0.2 : 0, run = (1 - G.bust.chance) * Math.min(0.9, Math.min(0.9, (G.hasGun ? 0.25 : 0.5) + h) + 0.1) * v; const fight = typeof fightBust === "function" && G.hasGun ? (1 - FIGHT_CHANCE) * (Math.min(0.9, 0.5 + h + FIGHT_CAUGHT_EXTRA) * v + 1500) : Infinity; const pay = G.cash >= G.bust.fine ? G.bust.fine : Infinity; return pay <= run && pay <= fight ? payBust() : fight < run ? fightBust() : runBust(); })()'); continue; } // B18: take the cheapest expected loss: the fine, a run, or (with the gun) a fight that also risks the $1,500 gun
     if (!g.hidden('fireSaleOverlay')) { g.run(s.fire(g, rand) ? 'acceptFireSale()' : 'declineFireSale()'); if (g.run('__m.lastFire !== G.day') && g.run('Object.keys(G.stash).length')) {} continue; }
     if (!g.hidden('coatOverlay'))     { g.run(s.coat(g, rand) ? 'acceptCoatOffer()' : 'declineCoatOffer()'); continue; }
     if (!g.hidden('eventOverlay'))    { g.run('dismissEvent()'); continue; }

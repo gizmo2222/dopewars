@@ -56,7 +56,7 @@ function fresh(name, fields = {}) {
   g.top = () => g.logLines()[0];
   g.topClass = () => g.el('log').children[0].className;
   // the loss a bust deals: Dope Wars asks pay or run first (B18), so its tests call the loss path
-  g.bustLoss = () => g.run(name === 'dopewars' ? 'bustLoss(0)' : "applyEvent('bust')");
+  g.bustLoss = () => g.run('bustLoss(0)');
   return g;
 }
 
@@ -439,14 +439,10 @@ for (const name of GAMES) {
     assert.equal(g.run('G.cash'), 199);
     assert.equal(g.top(), T.bribeFail);
     assert.equal(g.topClass(), 'log-entry bad');
-    if (name === 'dopewars') { // B18: the bust asks pay or run; $199 cannot pay the $500 fine
-      assert.deepEqual(g.json('G.stash'), { A: 10 });
-      assert.equal(g.hidden('bustOverlay'), false);
-      assert.equal(g.el('bustPay').disabled, true);
-      return;
-    }
-    assert.deepEqual(g.json('G.stash'), { A: 5 });
-    assert.match(g.logLines()[1], T.bust);
+    // B18: the bust asks pay or run; $199 cannot pay the $500 fine
+    assert.deepEqual(g.json('G.stash'), { A: 10 });
+    assert.equal(g.hidden('bustOverlay'), false);
+    assert.equal(g.el('bustPay').disabled, true);
   });
 
   /* ───────── tip ───────── */
@@ -1096,15 +1092,6 @@ for (const name of GAMES) {
     assert.deepEqual(JSON.parse(h.run('JSON.stringify(G.order)')), good);
   });
 
-  /* ───────── B18: Candy Wars still busts at once ───────── */
-  if (name === 'candywars') test(`${name}: a bust with goods still takes them at once, with no choice`, () => {
-    const g = fresh(name, { stash: { A: 10 } });
-    g.run("applyEvent('bust')");
-    assert.deepEqual(g.json('G.stash'), { A: 5 });
-    assert.equal(g.run('G.bust'), undefined);
-    assert.equal(g.el('bustOverlay'), null);
-  });
-
   test(`${name}: an old save with no order field resumes with no order`, () => {
     const g = fresh(name, { day: 5, maxDays: 30 });
     g.run('G.cash = 1234; saveGame();');
@@ -1120,9 +1107,8 @@ for (const name of GAMES) {
   });
 }
 
-/* ───────── B18: a Dope Wars bust is a choice, pay or run ───────── */
-{
-  const name = 'dopewars';
+/* ───────── B18: a bust is a choice, pay or run (Candy Wars: the hall monitor) ───────── */
+for (const name of GAMES) {
   const T = TXT[name];
   // 40 units of the first drug at a known price: worth $4,000, so the fine is the $800 share
   const caught = (fields = {}) => {
@@ -1155,6 +1141,18 @@ for (const name of GAMES) {
     assert.equal(g.run('bustFine()'), 750);
   });
 
+  test(`${name}: the Hard preset's fine is 15% of the goods carried, custom settings pay 20%`, () => {
+    const g = newGame(name, { days: 30, cash: 1000, debt: 10000, interest: 1.15, events: 0, coat: 50 });
+    g.run('SETTINGS.events = 0.5');
+    assert.equal(g.run('currentDiff()'), 'hard');
+    g.run('var __c = DRUGS.slice().sort((a, b) => a.base - b.base)[0]; var __d = __c.name');
+    g.run('G.stash = { [__d]: 1000 }; G.prices = {}; G.heatDay = false');
+    assert.equal(g.run('bustFine()'), Math.round(Math.max(500, 1000 * g.run('__c.base') * 0.15)));
+    g.run('SETTINGS.coat = 60');
+    assert.equal(g.run('currentDiff()'), 'custom');
+    assert.equal(g.run('bustFine()'), Math.round(Math.max(500, 1000 * g.run('__c.base') * 0.2)));
+  });
+
   test(`${name}: the run chance falls as the coat fills, from 75% to the 25% floor`, () => {
     const g = fresh(name, { coat: 100 });
     g.run('G.stash = { A: 0 }');
@@ -1175,13 +1173,13 @@ for (const name of GAMES) {
     assert.equal(g.hidden('bustOverlay'), true);
     assert.equal(g.run('G.stats.busts'), 1);
     assert.equal(g.run('G.stats.fined'), 800);
-    assert.match(g.top(), /^Paid the cops \$800/);
+    assert.match(g.top(), /^Paid the (cops|hall monitor) \$800/);
   });
 
   test(`${name}: PAY is disabled with a reason when cash is short of the fine`, () => {
     const g = caught({ cash: 799 });
     assert.equal(g.el('bustPay').disabled, true);
-    assert.match(g.el('bustNote').textContent, /Not enough cash: you have \$799/);
+    assert.match(g.el('bustNote').textContent, /Not enough (cash|coins): you have \$799/);
     g.run('payBust()');
     assert.equal(g.run('G.cash'), 799);
     assert.notEqual(g.run('G.bust'), null);
@@ -1199,7 +1197,7 @@ for (const name of GAMES) {
     assert.equal(g.run('G.stats.busts'), 0);
     assert.equal(g.run('G.bust'), null);
     assert.equal(g.hidden('bustOverlay'), true);
-    assert.match(g.top(), /lost them/);
+    assert.match(g.top(), /lost them|got away/);
   });
 
   test(`${name}: a failed run loses the bust share plus 10% and can impound the car`, () => {
@@ -1215,6 +1213,57 @@ for (const name of GAMES) {
     h.rig([0.99]);
     h.run('runBust()');
     assert.equal(h.run('G.stash[__d]'), 18); // gun 25% + heat 20% + run 10% = 55%
+  });
+
+  /* B18 step 2: FIGHT, only with the gun, and only in Dope Wars */
+  if (name === 'candywars') test(`${name}: the hall monitor offers no FIGHT, even with the hall pass`, () => {
+    const g = caught({ hasGun: true });
+    assert.equal(g.el('bustFight'), null);
+    assert.equal(g.run('typeof fightBust'), 'undefined');
+    assert.doesNotMatch(g.el('bustMsg').textContent, /fight/i);
+  });
+
+  if (name === 'dopewars') test(`${name}: FIGHT shows only with the gun, at a flat 65% whatever the coat holds`, () => {
+    const g = caught();
+    assert.equal(g.el('bustFight').classList.contains('hidden'), true);
+    assert.doesNotMatch(g.el('bustMsg').textContent, /fight/);
+    g.run('fightBust()'); // no gun: does nothing
+    assert.equal(g.run('G.stash[__d]'), 40);
+    assert.notEqual(g.run('G.bust'), null);
+    const h = caught({ hasGun: true, coat: 40 });
+    assert.equal(h.el('bustFight').classList.contains('hidden'), false);
+    assert.equal(h.el('bustFight').textContent, 'FIGHT (65%)');
+    assert.match(h.el('bustMsg').textContent, /fight \(65%\).*take your gun/);
+    assert.equal(h.run('G.bust.chance'), 0.3); // a full coat runs at 30%, the fight stays at 65%
+  });
+
+  if (name === 'dopewars') test(`${name}: a won fight keeps everything, the gun and the car, and is not a bust`, () => {
+    const g = caught({ hasGun: true, hasCar: true });
+    g.rig([0.64]);
+    g.run('fightBust()');
+    assert.equal(g.run('G.stash[__d]'), 40);
+    assert.equal(g.run('G.hasGun'), true);
+    assert.equal(g.run('G.hasCar'), true);
+    assert.equal(g.run('G.stats.busts'), 0);
+    assert.equal(g.run('G.bust'), null);
+    assert.equal(g.hidden('bustOverlay'), true);
+    assert.match(g.top(), /fought them off/);
+  });
+
+  if (name === 'dopewars') test(`${name}: a lost fight takes the gun, then half the stash plus 10%, and can impound the car`, () => {
+    const g = caught({ hasGun: true, hasCar: true });
+    g.rig([0.65, 0.1]);
+    g.run('fightBust()');
+    assert.equal(g.run('G.hasGun'), false);
+    assert.equal(g.run('G.stash[__d]'), 16); // no gun now: 50% + 10% of 40 taken
+    assert.equal(g.run('G.hasCar'), false);
+    assert.equal(g.run('G.stats.busts'), 1);
+    assert.equal(g.run('G.bust'), null);
+    assert.match(g.logLines().slice(0, 2).join(" "), /took your 9mm Pistol/);
+    const h = caught({ hasGun: true, heatDay: true });
+    h.rig([0.99]);
+    h.run('fightBust()');
+    assert.equal(h.run('G.stash[__d]'), 9); // 50% + heat 20% + 10% = 80% (0.7999.. in floats, so 31 of 40 taken)
   });
 
   test(`${name}: a failed run costs more than the fine would have`, () => {
@@ -1269,6 +1318,6 @@ for (const name of GAMES) {
   test(`${name}: the report card shows fines paid`, () => {
     const g = caught();
     g.run('payBust()');
-    assert.match(g.run('reportCard()'), /Fines paid<\/span><span[^>]*>\$800/);
+    assert.match(g.run('reportCard()'), /(Fines|Fees) paid<\/span><span[^>]*>\$800/);
   });
 }

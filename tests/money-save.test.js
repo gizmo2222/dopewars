@@ -712,7 +712,7 @@ for (const name of GAMES) {
     assert.equal(g.run('G.stats.interest'), g.run('G.debt') - 1000);
     const n = g.run('DRUGS[0].name');
     g.ctx.__n = n;
-    g.run('G.stash = { [__n]: 10 }; G.heatDay = false; G.hasGun = false; ' + (name === 'dopewars' ? 'bustLoss(0)' : 'applyEvent("bust")'));
+    g.run('G.stash = { [__n]: 10 }; G.heatDay = false; G.hasGun = false; ' + 'bustLoss(0)');
     assert.equal(g.run('G.stats.busts'), 1);
     assert.equal(g.run('G.stats.bustUnits'), 5);
     g.run('G.cash = 1000');

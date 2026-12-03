@@ -79,7 +79,7 @@ for (const name of GAMES) {
   test(`${name}: busts and muggings leave stored goods alone`, () => {
     const [a] = items(calm(name));
     const g = owned(name, `G.stash = { '${a}': 20 }; G.safehouse = { '${a}': 30 }; G.cash = 5000`);
-    g.call(name === 'dopewars' ? 'bustLoss' : 'applyEvent', name === 'dopewars' ? 0 : 'bust'); // Dope Wars: the loss path (B18)
+    g.call('bustLoss', 0); // the loss path (B18)
     assert.ok(g.G.stash[a] < 20);
     assert.equal(g.G.safehouse[a], 30);
     rigq(g, [0.5]);
