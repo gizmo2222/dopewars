@@ -108,22 +108,22 @@ finds any of them if these drift.
 | Helpers | 1175-1260 | 1161-1246 | `rnd`, `fmt`, `gameInProgress`, `carried`, `citySpecialty`, `rand` (seeded stream on `G.seed`/`G.rngState`), `parseSeed`, `pendingSeed`, `startSeeded`, `startDaily`, `dailyText`, `copyField`, `copySeedLink` |
 | New game / state shape | 1261-1304 | 1247-1299 | `newGame` (the `G` object fields) |
 | Market generation | 1305-1384 | 1300-1378 | `generateMarket` |
-| Random events, END GAME confirm | 1385-1571 | 1379-1510 | `maybeEvent`, `applyEvent`, `showEvent`, `confirmEndGame`, `dismissEvent` |
-| Buy / sell / supplier | 1572-1663 | 1511-1602 | `calcMaxQty`, `addStock`, `executeBuy`, `readQty`, `buyDrug`, `buyMax`, `supplierBuy`, `sellUnits`, `sellDrug` |
-| Late-game events (after day 15) | 1664-1742 | 1603-1677 | `maybeLateEvent`, `leBurnedContact`, `leFireSale`, `leMarketCornered`, `leTipOff` |
-| Bulk / party orders | 1743-1788 | 1678-1723 | `ORDER_CHANCE`, `maybeOrder`, `expireOrder`, `canFillOrder`, `fillOrder`, `renderOrder` (`G.order`) |
-| Headlines | 1789-1814 | 1724-1750 | `applyHeadline` (headlines carry an `item:` tag) |
-| Travel (day tick, interest, events) | 1815-1884 | 1751-1816 | `travel`, `CAR_FREE_TRIPS`, `DAILY_BORROW_LIMIT` |
-| Coat / bag offer | 1885-1926 | 1817-1858 | `COAT_OFFERS`, `maybeCoatOffer`, `acceptCoatOffer` |
-| Upgrades shop | 1927-2004 | 1859-1935 | `UPGRADES`, `coatUpgradePrice`, `renderShop`, `buyUpgrade`, `buyCoatUpgrade` |
-| Safehouse | 2005-2078 | 1936-2009 | `SAFEHOUSE_RENT`, `safehouseTheft`, `openSafehouse`, `shStash`, `shRetrieve` |
-| Amount input (bank, borrow, repay) | 2079-2158 | 2010-2089 | `inputBlocked`, `openInput`, `confirmInput`, `payDebt`, `payAllLoan`, `withdrawAll` |
-| Persistence and save validation | 2159-2249 | 2090-2177 | `saveGame`, `esc`, `cleanSettings`, `cleanSave`, `loadSavedGame`; keys `dopewars_game` / `_settings` / `_scores` (`candywars_*`) |
-| High scores | 2250-2371 | 2178-2299 | `loadScores`, `cleanScores`, `keepTop`, `saveScore`, `exportBackup`, `importBackup`, `renderHighScores` |
-| Achievements | 2372-2429 | 2300-2357 | `ACHIEVEMENTS`, `cleanAchievements`, `loadAchievements`, `unlockAchievements`, `achievementBlock`, `renderAchievements`; keys `dopewars_achievements` / `candywars_achievements` |
-| Game over | 2430-2491 | 2358-2417 | `titleTiers`, `endGame` |
-| Log, render | 2492-2680 | 2418-2605 | `addLog` (`'bad'` also toasts), `renderAll`, `syncTopSections`, `renderMarket`, `renderStash`, `renderCities` |
-| Trays, keyboard, start-up | 2681-2749 | 2606-2674 | `closeTray`, `toggleTray`, keydown handler, start block |
+| Random events, END GAME confirm | 1385-1572 | 1379-1510 | `maybeEvent`, `applyEvent`, `showEvent`, `confirmEndGame`, `dismissEvent` |
+| Buy / sell / supplier | 1573-1664 | 1511-1602 | `calcMaxQty`, `addStock`, `executeBuy`, `readQty`, `buyDrug`, `buyMax`, `supplierBuy`, `sellUnits`, `sellDrug` |
+| Late-game events (after day 15) | 1665-1743 | 1603-1677 | `maybeLateEvent`, `leBurnedContact`, `leFireSale`, `leMarketCornered`, `leTipOff` |
+| Bulk / party orders | 1744-1789 | 1678-1723 | `ORDER_CHANCE`, `maybeOrder`, `expireOrder`, `canFillOrder`, `fillOrder`, `renderOrder` (`G.order`) |
+| Headlines | 1790-1815 | 1724-1750 | `applyHeadline` (headlines carry an `item:` tag) |
+| Travel (day tick, interest, events) | 1816-1885 | 1751-1816 | `travel`, `CAR_FREE_TRIPS`, `DAILY_BORROW_LIMIT` |
+| Coat / bag offer | 1886-1927 | 1817-1858 | `COAT_OFFERS`, `maybeCoatOffer`, `acceptCoatOffer` |
+| Upgrades shop | 1928-2005 | 1859-1935 | `UPGRADES`, `coatUpgradePrice`, `renderShop`, `buyUpgrade`, `buyCoatUpgrade` |
+| Safehouse | 2006-2079 | 1936-2009 | `SAFEHOUSE_RENT`, `safehouseTheft`, `openSafehouse`, `shStash`, `shRetrieve` |
+| Amount input (bank, borrow, repay) | 2080-2159 | 2010-2089 | `inputBlocked`, `openInput`, `confirmInput`, `payDebt`, `payAllLoan`, `withdrawAll` |
+| Persistence and save validation | 2160-2250 | 2090-2177 | `saveGame`, `esc`, `cleanSettings`, `cleanSave`, `loadSavedGame`; keys `dopewars_game` / `_settings` / `_scores` (`candywars_*`) |
+| High scores | 2251-2372 | 2178-2299 | `loadScores`, `cleanScores`, `keepTop`, `saveScore`, `exportBackup`, `importBackup`, `renderHighScores` |
+| Achievements | 2373-2430 | 2300-2357 | `ACHIEVEMENTS`, `cleanAchievements`, `loadAchievements`, `unlockAchievements`, `achievementBlock`, `renderAchievements`; keys `dopewars_achievements` / `candywars_achievements` |
+| Game over | 2431-2492 | 2358-2417 | `titleTiers`, `endGame` |
+| Log, render | 2493-2681 | 2418-2605 | `addLog` (`'bad'` also toasts), `renderAll`, `syncTopSections`, `renderMarket`, `renderStash`, `renderCities` |
+| Trays, keyboard, start-up | 2682-2750 | 2606-2674 | `closeTray`, `toggleTray`, keydown handler, start block |
 
 ## Conventions
 

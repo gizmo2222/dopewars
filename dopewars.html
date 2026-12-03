@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d/9HQ2XvksOlt625ZPTGEbQ5/oHyp8jAad4bRXi8yZ8='; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dUG9P0e+OFjLcn1OWY/NHzl1EJMv/LRSAVZ7VzrMtRo='; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <title>DOPE WARS</title>
   <style>
     /* Fonts embedded (SIL Open Font License 1.1, https://openfontlicense.org): Bebas Neue (c) 2019 The Bebas Neue Project Authors; Share Tech Mono (c) 2012 Carrois Type Design, Reserved Font Name "Share" */
@@ -704,7 +704,7 @@
 
       <div class="help-h">RANDOM EVENTS</div>
       <div style="margin-bottom:4px">Every time you travel there's a chance something happens — a police raid, a price surge, a drought, a mugger, a found stash, or a tip from a snitch. Some events can be mitigated with upgrades.</div>
-      <div style="margin-bottom:4px">When the cops <strong>bust</strong> you with product on you, you choose: <strong>PAY</strong> a fine (20% of what you carry at today's prices, at least $500, half again on a heat day) and keep everything, or <strong>RUN</strong>. Running is a 25–75% chance: the fuller your coat, the slower you are. Get away and you lose nothing; get caught and you lose more than a plain bust (half your stash plus another 10%, a quarter plus 10% with the gun) and the car may be impounded.</div>
+      <div style="margin-bottom:4px">When the cops <strong>bust</strong> you with product on you, you choose: <strong>PAY</strong> a fine (20% of what you carry at today's prices, 15% on Hard, at least $500, half again on a heat day) and keep everything, or <strong>RUN</strong>. Running is a 25–75% chance: the fuller your coat, the slower you are. Get away and you lose nothing; get caught and you lose more than a plain bust (half your stash plus another 10%, a quarter plus 10% with the gun) and the car may be impounded.</div>
       <div style="margin-bottom:4px">From day 3 a <strong>Bulk Order</strong> can come in: a buyer in another city wants a pile of one of the cheapest drugs by a set day, at a fixed price well over the street. Show up in time holding the full amount and hit <strong>FILL ORDER</strong> above the market; short counts for nothing.</div>
       <div style="margin-bottom:12px">The loan shark won't visit before day 6. After day 15 visits escalate (in a 10- or 15-day game, after halfway: day 5 or 7). From then on, late-game events can also occur: a <strong>Fire Sale</strong> (cheap bulk buy), a <strong>Market Cornered</strong> (rival blocks a drug for 2–3 days), a <strong>Tip-Off</strong> (warning about a police sweep), or a <strong>Contact Burned</strong> (supplier unavailable 3 days).</div>
 
@@ -1474,12 +1474,13 @@
   }
 
   /* ─── BUST: pay or run ─── */
-  const BUST_FINE_MIN = 500, BUST_FINE_SHARE = 0.2, BUST_HEAT_FINE = 1.5, RUN_CAUGHT_EXTRA = 0.1;
+  const BUST_FINE_MIN = 500, BUST_FINE_SHARE = 0.2, BUST_FINE_SHARE_HARD = 0.15, BUST_HEAT_FINE = 1.5, RUN_CAUGHT_EXTRA = 0.1;
   // Fine: a share of the goods carried at today's prices (base price where none is quoted here).
+  // The Hard preset's share is lower, so paying stays worth it on its thin margins (custom settings pay 20%).
   function bustFine() {
     const value = Object.keys(G.stash).reduce((s, k) =>
       s + G.stash[k] * (G.prices[k] || (DRUGS.find(d => d.name === k) || { base: 0 }).base), 0);
-    return Math.round(Math.max(BUST_FINE_MIN, value * BUST_FINE_SHARE) * (G.heatDay ? BUST_HEAT_FINE : 1));
+    return Math.round(Math.max(BUST_FINE_MIN, value * (currentDiff() === 'hard' ? BUST_FINE_SHARE_HARD : BUST_FINE_SHARE)) * (G.heatDay ? BUST_HEAT_FINE : 1));
   }
   // A fuller coat is slower: 75% with empty pockets down to 30% when full, never under 25%.
   const runChance = () => Math.round(100 * Math.min(0.75, Math.max(0.25, 0.75 - 0.45 * carried() / Math.max(1, G.coat)))) / 100;

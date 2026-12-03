@@ -1155,6 +1155,18 @@ for (const name of GAMES) {
     assert.equal(g.run('bustFine()'), 750);
   });
 
+  test(`${name}: the Hard preset's fine is 15% of the goods carried, custom settings pay 20%`, () => {
+    const g = newGame(name, { days: 30, cash: 1000, debt: 10000, interest: 1.15, events: 0, coat: 50 });
+    g.run('SETTINGS.events = 0.5');
+    assert.equal(g.run('currentDiff()'), 'hard');
+    g.run('var __c = DRUGS.slice().sort((a, b) => a.base - b.base)[0]; var __d = __c.name');
+    g.run('G.stash = { [__d]: 1000 }; G.prices = {}; G.heatDay = false');
+    assert.equal(g.run('bustFine()'), Math.round(Math.max(500, 1000 * g.run('__c.base') * 0.15)));
+    g.run('SETTINGS.coat = 60');
+    assert.equal(g.run('currentDiff()'), 'custom');
+    assert.equal(g.run('bustFine()'), Math.round(Math.max(500, 1000 * g.run('__c.base') * 0.2)));
+  });
+
   test(`${name}: the run chance falls as the coat fills, from 75% to the 25% floor`, () => {
     const g = fresh(name, { coat: 100 });
     g.run('G.stash = { A: 0 }');
